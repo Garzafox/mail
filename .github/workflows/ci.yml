@@ -1,0 +1,312 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Does the diff change more than docs?
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --name-only "$BASE" "$HEAD" | grep -qvE '(\.md$|^docs/|^LICENSE$)'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+            echo "A docs-only change skips build and tests."
+          fi
+
+  verify:
+    name: Verify
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      skip: ${{ steps.reuse.outputs.skip }}
+    permissions:
+      contents: read
+      pull-requests: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Already verified on the pull request?
+        id: reuse
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/already-verified.sh
+
+      - name: Toolchain
+        if: steps.reuse.outputs.skip != 'true'
+        uses: ./.github/actions/toolchain
+
+      - name: Lint
+        if: steps.reuse.outputs.skip != 'true'
+        run: pnpm run lint
+
+      - name: Typecheck
+        if: steps.reuse.outputs.skip != 'true'
+        run: pnpm run typecheck
+
+      - name: Table owners
+        if: steps.reuse.outputs.skip != 'true'
+        run: pnpm run table-owners
+
+      - name: Area boundaries
+        if: steps.reuse.outputs.skip != 'true'
+        run: pnpm run boundaries
+
+      - name: Tests and coverage floor
+        if: steps.reuse.outputs.skip != 'true'
+        run: pnpm run test:coverage
+
+      - name: Build
+        if: steps.reuse.outputs.skip != 'true'
+        run: pnpm run build
+
+      - name: Generated route tree is up to date
+        if: steps.reuse.outputs.skip != 'true'
+        run: git diff --exit-code -- src/routeTree.gen.ts
+
+      - name: Coverage summary
+        if: always() && steps.reuse.outputs.skip != 'true'
+        run: |
+          test -f coverage/coverage-summary.json || exit 0
+          node -e '
+            const t = JSON.parse(require("node:fs").readFileSync("coverage/coverage-summary.json", "utf8")).total
+            const row = (k) => "| " + k + " | " + t[k].pct + "% | " + t[k].covered + " / " + t[k].total + " |"
+            console.log(["### Coverage", "", "| | % | covered |", "|---|---|---|", ...["lines", "branches", "functions", "statements"].map(row)].join("\n"))
+          ' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment coverage on the pull request
+        if: ${{ !cancelled() && steps.reuse.outputs.skip != 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && hashFiles('coverage/coverage-summary.json') != '' }}
+        uses: davelosert/vitest-coverage-report-action@74c2d9210b4fc44c84d8213f61d7ec99837b7aa0 # v2.13.2
+        with:
+          vite-config-path: vitest.config.ts
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.reuse.outputs.skip != 'true'
+        with:
+          name: dist
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.reuse.outputs.skip != 'true'
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 3
+          if-no-files-found: ignore
+
+  e2e:
+    name: E2E smoke (${{ matrix.project }})
+    needs: [changes, verify]
+    if: needs.changes.outputs.code == 'true' && needs.verify.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(github.event_name == 'push' && '["chromium","firefox","webkit"]' || '["chromium"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - name: Install the browser
+        run: pnpm exec playwright install --with-deps "${{ matrix.project }}"
+
+      - name: Smoke tests and accessibility scan
+        env:
+          E2E_NO_BUILD: '1'
+        run: pnpm exec playwright test --project="${{ matrix.project }}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-${{ matrix.project }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 3
+          if-no-files-found: ignore
+
+  lighthouse:
+    name: Lighthouse
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Lighthouse budget
+        run: |
+          PORT=3611 APP_ENV=ci node server/server.ts &
+          pid=$!
+          for _ in $(seq 30); do curl -fsS http://localhost:3611/healthz >/dev/null 2>&1 && break; sleep 1; done
+          status=0
+          pnpm run perf:lighthouse || status=$?
+          kill "$pid"
+          exit "$status"
+
+      - name: Lighthouse report
+        if: always()
+        run: |
+          node scripts/perf/lighthouse-report-cli.ts "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
+          test -f .lighthouseci/report.md && cat .lighthouseci/report.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Comment Lighthouse on the pull request
+        if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository && hashFiles('.lighthouseci/report.md') != '' }}
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+        with:
+          header: lighthouse
+          path: .lighthouseci/report.md
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  audit:
+    name: Audit dependencies
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
+
+      - name: Audit dependencies
+        run: pnpm audit --audit-level=high
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        run: |
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$tarball" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${tarball}"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" gitleaks
+
+      - name: No secret in the history
+        run: |
+          if ! "$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --redact --no-banner --exit-code 1 .; then
+            echo "::error title=Secret in the history::Rotate the secret first, then remove it. Deleting the commit does not un-leak it."
+            exit 1
+          fi
+
+  semgrep:
+    name: Code scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: mirror.gcr.io/semgrep/semgrep:1.179.0@sha256:93963d9295a366f59e4850127b1550400ee7b388f04fe144e4a1f6325d96e01b
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Semgrep
+        run: >-
+          semgrep scan
+          --config p/javascript
+          --config p/typescript
+          --config p/react
+          --config p/nodejsscan
+          --config p/github-actions
+          --metrics=off
+          --error
+          --text
+
+  main-red:
+    name: Alert when main is red
+    if: ${{ always() && github.event_name == 'push' && contains(needs.*.result, 'failure') }}
+    needs: [verify, e2e, secrets, semgrep]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          title="CI is red on main"
+          body="CI failed on main at commit ${COMMIT_SHA:0:7}. Run: ${RUN_URL}"
+          gh label create ci-failure --color B60205 --description "CI failed on main" 2>/dev/null || true
+          number="$(gh issue list --state open --label ci-failure --search "$title in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$title" --label ci-failure \
+              --body "$body Fix main first. Revert the pull request that broke it if the fix takes long."
+          fi
+          echo "::error title=CI is red on main::${body}"
+          exit 1

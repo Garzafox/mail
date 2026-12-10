@@ -1,0 +1,62 @@
+name: Bug
+description: Something in the app or the pipeline does the wrong thing
+type: Bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **No personal data.** No names, emails, phone numbers or screenshots of
+        records. Use Convex ids, roles and counts.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you saw, and where (route, role, environment).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Sign in on staging as junior-…
+        2. Open …
+  - type: dropdown
+    id: env
+    attributes:
+      label: Environment
+      multiple: true
+      options:
+        - dev
+        - staging
+        - production
+  - type: dropdown
+    id: bug_class
+    attributes:
+      label: Bug class
+      description: >-
+        The kind of mistake behind the bug. The table is in docs/bug-classes.md.
+        The monthly review groups escaped bugs by this field.
+      options:
+        - not known yet
+        - runtime-mismatch
+        - timing-and-retry
+        - unguarded-destructive-op
+        - client-only-rule
+        - other (name it in the guard field)
+    validations:
+      required: true
+  - type: textarea
+    id: guard
+    attributes:
+      label: Guard that makes the class impossible (type / lint / test / doc)
+      description: >-
+        Pick the highest level that works: architecture, then types, then a
+        lint whose error names the fix, then a test, then docs. "Not known
+        yet" is fine when you file the bug. The fix pull request fills this in.

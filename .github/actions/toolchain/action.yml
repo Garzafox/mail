@@ -1,0 +1,22 @@
+name: Toolchain
+description: Set up pnpm and Node, and install the locked dependencies.
+
+inputs:
+  install:
+    description: Set to "false" to skip the dependency install.
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 26
+        cache: ${{ inputs.install == 'true' && 'pnpm' || '' }}
+
+    - if: inputs.install == 'true'
+      run: pnpm install --frozen-lockfile
+      shell: bash

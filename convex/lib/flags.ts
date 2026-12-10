@@ -1,0 +1,41 @@
+export type FlagDefinition = {
+  readonly description: string
+  readonly defaultValue: boolean
+  readonly killSwitch: boolean
+}
+
+export const FLAGS = {
+  'hello.read_from_db': {
+    description: 'Read the greeting from the greetings table instead of the fallback text.',
+    defaultValue: true,
+    killSwitch: true,
+  },
+} as const satisfies Record<string, FlagDefinition>
+
+export type FlagName = keyof typeof FLAGS
+
+export type FlagSource = 'kill_switch' | 'override' | 'default'
+
+export type FlagResolution = { value: boolean; source: FlagSource }
+
+type Env = Readonly<Record<string, string | undefined>>
+
+export function flagEnvKey(name: string, kind: 'KILL' | 'SET'): string {
+  return `FLAG_${kind}_${name.replace(/[^a-z0-9]+/gi, '_').toUpperCase()}`
+}
+
+export function flagEnvNames(): readonly string[] {
+  return Object.keys(FLAGS).flatMap((name) => [flagEnvKey(name, 'KILL'), flagEnvKey(name, 'SET')])
+}
+
+export function resolveFlag(name: FlagName, env: Env): FlagResolution {
+  const definition: FlagDefinition = FLAGS[name]
+  if (definition.killSwitch && env[flagEnvKey(name, 'KILL')] === '1') {
+    return { value: false, source: 'kill_switch' }
+  }
+  const override = env[flagEnvKey(name, 'SET')]
+  if (override === 'true' || override === 'false') {
+    return { value: override === 'true', source: 'override' }
+  }
+  return { value: definition.defaultValue, source: 'default' }
+}

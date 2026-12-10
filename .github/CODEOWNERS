@@ -1,0 +1,21 @@
+/.github/workflows/ @Garzafox
+/.github/actions/ @Garzafox
+/.github/rulesets/ @Garzafox
+/.github/CODEOWNERS @Garzafox
+/.github/dependabot.yml @Garzafox
+
+/CLAUDE.md @Garzafox
+/STANDARDS.md @Garzafox
+/eslint.config.js @Garzafox
+/eslint-rules/ @Garzafox
+/tooling/lint-canaries/ @Garzafox
+/tsconfig.json @Garzafox
+/vitest.config.ts @Garzafox
+/.claude/hooks/ @Garzafox
+/.claude/settings.json @Garzafox
+
+/convex/schema.ts @Garzafox
+/convex/lib/functions.ts @Garzafox
+/convex/lib/publicAllowlist.ts @Garzafox
+/server/ @Garzafox
+/docs/runbooks/ @Garzafox

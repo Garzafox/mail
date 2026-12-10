@@ -1,0 +1,13 @@
+node_modules
+dist
+coverage
+playwright-report
+test-results
+.env
+.env.local
+.convex
+*.log
+.DS_Store
+.claude/worktrees
+.claude/settings.local.json
+.lighthouseci

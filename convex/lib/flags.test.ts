@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest'
+import { FLAGS, flagEnvKey, resolveFlag, type FlagName } from './flags'
+
+const NAME: FlagName = 'hello.read_from_db'
+
+describe('flags', () => {
+  it('builds the environment keys', () => {
+    expect(flagEnvKey(NAME, 'KILL')).toBe('FLAG_KILL_HELLO_READ_FROM_DB')
+    expect(flagEnvKey(NAME, 'SET')).toBe('FLAG_SET_HELLO_READ_FROM_DB')
+  })
+
+  it('uses the default', () => {
+    expect(resolveFlag(NAME, {})).toEqual({ value: true, source: 'default' })
+  })
+
+  it('lets an override win over the default', () => {
+    expect(resolveFlag(NAME, { FLAG_SET_HELLO_READ_FROM_DB: 'false' })).toEqual({
+      value: false,
+      source: 'override',
+    })
+    expect(resolveFlag(NAME, { FLAG_SET_HELLO_READ_FROM_DB: 'true' }).value).toBe(true)
+  })
+
+  it('ignores an override that is not a boolean', () => {
+    expect(resolveFlag(NAME, { FLAG_SET_HELLO_READ_FROM_DB: 'maybe' }).source).toBe('default')
+  })
+
+  it('lets the kill switch beat the override', () => {
+    expect(
+      resolveFlag(NAME, { FLAG_KILL_HELLO_READ_FROM_DB: '1', FLAG_SET_HELLO_READ_FROM_DB: 'true' }),
+    ).toEqual({ value: false, source: 'kill_switch' })
+  })
+
+  it('describes every flag', () => {
+    for (const definition of Object.values(FLAGS)) {
+      expect(definition.description.length).toBeGreaterThan(10)
+    }
+  })
+})

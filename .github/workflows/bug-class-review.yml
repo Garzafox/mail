@@ -1,0 +1,44 @@
+name: bug class review
+
+on:
+  schedule:
+    - cron: '0 15 1 * *'
+  workflow_dispatch:
+    inputs:
+      month:
+        description: 'The month to review, YYYY-MM. Empty means the month before today.'
+        required: false
+        type: string
+      dry_run:
+        description: 'Print the issue and open nothing.'
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: bug-class-review
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: Open the bug class review issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Group the escaped bugs of the month
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MONTH: ${{ inputs.month }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: .github/scripts/bug-class-review.sh

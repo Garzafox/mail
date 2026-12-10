@@ -1,0 +1,23 @@
+# Glossary
+
+This file holds the domain terms of the project. Use these terms in code, issues, ADRs and docs. Add a term here before you use it in code.
+
+## Terms
+
+| Term                    | Meaning                                                                                                                              | Avoid                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| Greeting                | The text that the home page shows. It comes from the `greetings` table or from the fallback text.                                    | Message, banner        |
+| Flag                    | A named switch in `convex/lib/flags.ts` that turns a feature on or off.                                                              | Toggle, feature switch |
+| Kill switch             | A flag setting that turns a feature off at once, whatever any other setting says.                                                    | Panic button           |
+| Wide event              | One structured log line for one unit of work, with all its fields.                                                                   | Log line, trace        |
+| Public function         | A Convex function that any caller can run without sign-in. It must be in the allowlist.                                              | Open endpoint          |
+| Guarded function        | A Convex function that needs a signed-in identity.                                                                                   | Private function       |
+| Protected path          | A path that only the owner may change through a pull request.                                                                        | Locked file            |
+| Canary                  | A file with bad code that proves a lint rule still fires.                                                                            | Fixture, sample        |
+| Personal data inventory | The file `convex/lib/personalData.ts`. It classifies each schema field as personal data or not, with retention and erasure handling. | PII list, data map     |
+| Ratchet                 | A check that lets a count go down and never up.                                                                                      | Budget                 |
+
+## Rules
+
+1. One term has one meaning. Do not use a synonym from the "Avoid" column.
+2. Replace the example terms above with the terms of the project in the first issue.
