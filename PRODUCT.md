@@ -1,33 +1,20 @@
 # Product
 
-This file states what the product is for. An agent reads it before any design or copy work. Fill each section in the first issue.
+This file states what the product is for. An agent reads it before any design or copy work.
 
 ## Purpose
 
-State in one sentence what the product does and for whom.
+The mail app lets one person read and send mail as their own domain address from a web page at mail.gggfox.com.
 
 ## Users
 
-| User                 | Goal                         | Device                |
-| -------------------- | ---------------------------- | --------------------- |
-| (name the main user) | (the one job they need done) | (phone, laptop, both) |
+| User                 | Goal                                    | Device        |
+| -------------------- | --------------------------------------- | ------------- |
+| The owner (one user) | Read and send mail from the own domain. | Phone, laptop |
 
 ## Principles
 
-1. (One rule that decides a trade-off, for example "Phone first".)
-2. (One rule about tone and language.)
-3. (One rule about what the product never does.)
-
-## Scope
-
-| In scope            | Out of scope |
-| ------------------- | ------------ |
-| (the first release) | (what waits) |
-
-## Language
-
-State the locales and the default locale. State the voice of the copy.
-
-## Personal data
-
-List each kind of personal data the product holds. Link `docs/runbooks/arco-requests.md`.
+1. One user, one mailbox. Add no feature for many users.
+2. Phone first. Each screen works at 375 px.
+3. The app never shows remote content in a message until the owner asks.
+4. The app never logs an address, a subject or a message body.

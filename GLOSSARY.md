@@ -15,9 +15,14 @@ This file holds the domain terms of the project. Use these terms in code, issues
 | Protected path          | A path that only the owner may change through a pull request.                                                                        | Locked file            |
 | Canary                  | A file with bad code that proves a lint rule still fires.                                                                            | Fixture, sample        |
 | Personal data inventory | The file `convex/lib/personalData.ts`. It classifies each schema field as personal data or not, with retention and erasure handling. | PII list, data map     |
+| Message                 | One email that the app received or sent. It belongs to one thread.                                                                   | Mail item, email       |
+| Thread                  | A group of messages that share a conversation. The `Message-ID` and `In-Reply-To` headers link them.                                 | Conversation           |
+| Mailbox                 | The one inbox of the allowed account. It holds all mail for the domain.                                                              | Folder, account        |
+| Ingest                  | The steps that take a received message from the Resend webhook into storage.                                                         | Import, sync           |
+| Allowed account         | The one Google account that may sign in. Its address comes from `ALLOWED_EMAIL`.                                                     | Admin, user            |
 | Ratchet                 | A check that lets a count go down and never up.                                                                                      | Budget                 |
 
 ## Rules
 
 1. One term has one meaning. Do not use a synonym from the "Avoid" column.
-2. Replace the example terms above with the terms of the project in the first issue.
+2. The term Greeting belongs to the template sample code. Issue #9 removes it with the sample.

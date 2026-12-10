@@ -19,3 +19,6 @@
 /convex/lib/publicAllowlist.ts @Garzafox
 /server/ @Garzafox
 /docs/runbooks/ @Garzafox
+/.sops.yaml @Garzafox
+/secrets/ @Garzafox
+/docs/secrets.md @Garzafox
