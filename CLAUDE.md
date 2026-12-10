@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This file tells an agent how to work in this repository. Read `STANDARDS.md` for the rules and `GLOSSARY.md` for the terms.
+This repository is the mail app for mail.gggfox.com. It is a single-user web app. This file tells an agent how to work in this repository. Read `STANDARDS.md` for the rules and `GLOSSARY.md` for the terms.
 
 ## Commands
 
@@ -29,6 +29,15 @@ This file tells an agent how to work in this repository. Read `STANDARDS.md` for
 11. Read env only in a config module: `server/config.ts`, `convex/lib/env.ts` or `src/global/env.ts`. Import the typed config object. The lint rule `no-restricted-syntax` bans `process.env` and `import.meta.env` elsewhere. Never copy or loop over `process.env`: the Convex runtime gives it no keys. Read each name from `CONVEX_ENV_NAMES`. See ADR 0011.
 12. A bug fix names the bug class and the guard in the issue and in the pull request. Add a row to `docs/bug-classes.md` for a new class. See `STANDARDS.md`, section 16.
 13. When a change improves a standard, also open a pull request in `Garzafox/project-template`. See `STANDARDS.md`, "Keep in sync".
+
+## Mail app rules
+
+1. The app has one allowed account. Read its address from `ALLOWED_EMAIL` in the typed env module. Never write a real address in a file, an issue or a pull request. Use `example.test` addresses in fixtures.
+2. Store secrets only as SOPS ciphertext in `secrets/`. Never read, print or create a real secret or an age private key. If a step needs one, open an issue for the owner.
+3. Use plain CSS modules. Do not use Tailwind. Use React Aria Components only for hard widgets: dialog, menu, combobox, select, tooltip and list.
+4. Use GitHub-hosted runners only. Never use a self-hosted runner. Never use `pull_request_target`.
+5. The app has one production environment. See `docs/adr/0022-one-production-environment.md`.
+6. Never log an address, a subject or a message body.
 
 ## Convex plan
 
@@ -151,6 +160,7 @@ The owner reviews each change to these paths. The AI review reports a change her
 | Convex schema, builders and allowlist   | `convex/schema.ts`, `convex/lib/functions.ts`, `convex/lib/publicAllowlist.ts`                     |
 | Headers and static server               | `server/`                                                                                          |
 | Runbooks                                | `docs/runbooks/`                                                                                   |
+| Secrets and their rules                 | `.sops.yaml`, `secrets/`, `docs/secrets.md`                                                        |
 | Rules for agents and standards          | `CLAUDE.md`, `STANDARDS.md`                                                                        |
 | Agent hooks and settings                | `.claude/hooks/`, `.claude/settings.json`                                                          |
 

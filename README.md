@@ -1,29 +1,21 @@
-# Project template
+# Mail
 
-This is a GitHub template repository. It holds a set of engineering standards. A new project starts from it.
+A single-user mail app for mail.gggfox.com. It receives mail through Resend, stores it in Convex and sends mail through Resend. One Google account may sign in.
 
-Stack: React, TanStack Router, Convex, Vite, TypeScript, pnpm, Vitest, Playwright.
+Stack: React, TanStack Start, Convex, TypeScript, pnpm, Vitest, Playwright. Style: plain CSS modules.
 
-## Create a project
-
-1. Open the repository on GitHub and select "Use this template".
-2. Clone the new repository.
-3. Do the steps in "Quick start".
-4. Do the steps in "Owner steps".
-5. Open the first issue of the project. Make the choices of `STANDARDS.md`, "Per-project choices".
+The work is tracked in issue #2. Rules for agents are in `CLAUDE.md`. Rules and checks are in `STANDARDS.md`.
 
 ## Quick start
 
 Node 26 or later and pnpm 10 are required.
 
 1. Run `pnpm install`.
-2. Run `pnpm run check`. All checks must pass on day one.
+2. Run `pnpm run check`.
 3. Run `pnpm exec playwright install --with-deps chromium`.
-4. Run `pnpm run e2e`. If the browser download fails, set `E2E_CHROMIUM_PATH` to an installed Chromium or headless shell binary.
+4. Run `pnpm run e2e`.
 5. Copy `.env.example` to `.env.local`. Fill `VITE_CONVEX_URL`.
-6. Run `pnpm dev` to start Convex and Vite.
-
-Without `VITE_CONVEX_URL` the app still runs. The home page shows that the backend is offline.
+6. Run `pnpm dev`.
 
 ## Files
 
@@ -44,14 +36,7 @@ CI posts one coverage comment on each pull request. It shows the totals and the 
 
 ## Owner steps
 
-An agent cannot do these steps. Do them once for each new repository.
-
-1. Add the secret `CLAUDE_CODE_OAUTH_TOKEN` in Settings, Secrets and variables, Actions. The AI review skips and shows a warning until you add it.
-2. Apply the rulesets. Follow `.github/rulesets/README.md`. A private repository needs a paid plan to enforce rulesets.
-3. In `CODEOWNERS`, replace `@Garzafox` if the owner is another account.
-4. Edit the merge rule in `CLAUDE.md`.
-5. Create the Convex project. Run `pnpm exec convex dev` once and commit the files that Convex generates in `convex/_generated`.
-6. Have counsel review `docs/runbooks/arco-requests.md` and `docs/runbooks/breach.md` before use.
+The owner issues of #2 list the steps that only the owner can do. They carry the labels `owner` and `ready-for-human`.
 
 ## Keep in sync
 
