@@ -19,6 +19,7 @@ export function repoFiles(): string[] {
     'node_modules',
     '.git',
     'dist',
+    '.output',
     'coverage',
     'playwright-report',
     'test-results',

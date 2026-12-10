@@ -1,46 +1,57 @@
 import { describe, expect, it } from 'vitest'
-import { buildCsp, convexHost, securityHeaders } from '../server/headers.ts'
+import { IMMUTABLE_CACHE, SECURITY_HEADERS, staticRouteRules } from '../server/headers.ts'
+import { buildHealth } from '../server/health.ts'
 
-describe('convexHost', () => {
-  it('accepts https URLs only', () => {
-    expect(convexHost('https://a.convex.cloud')).toBe('a.convex.cloud')
-    expect(convexHost('http://a.convex.cloud')).toBeNull()
-    expect(convexHost('not a url')).toBeNull()
-    expect(convexHost(undefined)).toBeNull()
-  })
-})
-
-describe('buildCsp', () => {
-  it('locks down by default', () => {
-    const csp = buildCsp({})
-    expect(csp).toContain("default-src 'self'")
-    expect(csp).toContain("frame-ancestors 'none'")
-    expect(csp).toContain("object-src 'none'")
-    expect(csp).not.toContain('unsafe-inline')
-    expect(csp).not.toContain('unsafe-eval')
-  })
-
-  it('allows only the Convex host for connections', () => {
-    const csp = buildCsp({ VITE_CONVEX_URL: 'https://a.convex.cloud' })
-    expect(csp).toContain("connect-src 'self' https://a.convex.cloud wss://a.convex.cloud")
-  })
-})
-
-describe('securityHeaders', () => {
+describe('SECURITY_HEADERS', () => {
   it('sets every required header', () => {
-    const headers = securityHeaders({})
     for (const name of [
-      'Content-Security-Policy',
-      'Strict-Transport-Security',
-      'X-Content-Type-Options',
-      'Referrer-Policy',
-      'Permissions-Policy',
-      'Cross-Origin-Opener-Policy',
-      'Cross-Origin-Resource-Policy',
+      'strict-transport-security',
+      'x-content-type-options',
+      'referrer-policy',
+      'permissions-policy',
+      'cross-origin-opener-policy',
+      'cross-origin-resource-policy',
     ]) {
-      expect(headers[name], name).toBeTruthy()
+      expect(SECURITY_HEADERS[name], name).toBeTruthy()
     }
-    expect(headers['X-Content-Type-Options']).toBe('nosniff')
-    expect(headers['Strict-Transport-Security']).toMatch(/max-age=\d{8,}/)
+    expect(SECURITY_HEADERS['x-content-type-options']).toBe('nosniff')
+    expect(SECURITY_HEADERS['strict-transport-security']).toMatch(/max-age=\d{8,}/)
+  })
+
+  it('has only lower case names, as Nitro route rules need', () => {
+    for (const name of Object.keys(SECURITY_HEADERS)) expect(name).toBe(name.toLowerCase())
+  })
+})
+
+describe('staticRouteRules', () => {
+  it('puts the security headers on every route', () => {
+    expect(staticRouteRules()['/**']?.headers).toEqual(SECURITY_HEADERS)
+  })
+
+  it('makes built assets immutable and keeps the security headers on them', () => {
+    expect(staticRouteRules()['/assets/**']?.headers).toEqual({
+      ...SECURITY_HEADERS,
+      'cache-control': IMMUTABLE_CACHE,
+    })
+  })
+
+  it('does not set a CSP, because the CSP needs a nonce for each request', () => {
+    for (const rule of Object.values(staticRouteRules())) {
+      expect(Object.keys(rule.headers)).not.toContain('content-security-policy')
+    }
+  })
+})
+
+describe('buildHealth', () => {
+  it('reports the commit and the environment', () => {
+    expect(buildHealth({ appEnv: 'staging', sourceCommit: 'abc' })).toEqual({
+      status: 'ok',
+      sha: 'abc',
+      env: 'staging',
+    })
+  })
+
+  it('reports unknown when the build has no commit', () => {
+    expect(buildHealth({ appEnv: 'ci', sourceCommit: undefined }).sha).toBe('unknown')
   })
 })

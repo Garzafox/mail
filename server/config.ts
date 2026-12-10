@@ -3,17 +3,13 @@ import { z } from 'zod'
 const APP_ENVS = ['development', 'local', 'ci', 'test', 'staging', 'production'] as const
 
 const schema = z.object({
-  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   APP_ENV: z.enum(APP_ENVS).default('development'),
   SOURCE_COMMIT: z.string().min(1).optional(),
-  VITE_CONVEX_URL: z.url().optional(),
 })
 
 export type ServerConfig = Readonly<{
-  port: number
   appEnv: (typeof APP_ENVS)[number]
   sourceCommit: string | undefined
-  convexUrl: string | undefined
 }>
 
 export class EnvConfigError extends Error {
@@ -39,10 +35,8 @@ export function parseServerConfig(source: Readonly<Record<string, string | undef
   }
   const env = parsed.data
   return Object.freeze<ServerConfig>({
-    port: env.PORT,
     appEnv: env.APP_ENV,
     sourceCommit: env.SOURCE_COMMIT,
-    convexUrl: env.VITE_CONVEX_URL,
   })
 }
 

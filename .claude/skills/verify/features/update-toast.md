@@ -5,7 +5,7 @@ The page shows "A new version is available." with a Reload button when the runni
 ## Steps
 
 1. Run `VITE_GIT_SHA=aaa pnpm run build`.
-2. Start the server: `PORT=4174 APP_ENV=local SOURCE_COMMIT=bbb node server/server.ts`. Run it in the background.
+2. Start the server: `PORT=4174 APP_ENV=local SOURCE_COMMIT=bbb node .output/server/index.mjs`. Run it in the background.
 3. Open `http://localhost:4174/`.
 4. Check that an element with role `status` shows "A new version is available." and a Reload button.
 5. Stop the server.

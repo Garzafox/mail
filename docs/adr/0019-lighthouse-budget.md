@@ -10,7 +10,7 @@ No check fails when a change makes a public page slower or heavier. Real-user da
 ## Decision
 
 1. The `Lighthouse` job in `.github/workflows/ci.yml` runs on pull requests only. It runs beside `Verify` and needs no other job.
-2. The job builds the app, starts `server/server.ts` on port 3611 and runs `pnpm run perf:lighthouse`. That script runs `@lhci/cli` through `pnpm dlx` with a pinned version. The package is not in `pnpm-lock.yaml`, because its dependencies have high advisories.
+2. The job builds the app, starts `.output/server/index.mjs` on port 3611 and runs `pnpm run perf:lighthouse`. That script runs `@lhci/cli` through `pnpm dlx` with a pinned version. The package is not in `pnpm-lock.yaml`, because its dependencies have high advisories.
 3. `scripts/perf/lighthouserc.json` holds the page list and the limits. It uses the mobile preset, the `performance` category and the median of 3 runs. The template tests the page `/`, which needs no data.
 4. The starting limits are: performance score at least 0.8, LCP at most 4500 ms, CLS at most 0.02 and total bytes at most 520000. They are starting values. Each project measures a baseline on its own public pages and sets the limits just over it. Record the baseline in a new ADR.
 5. `scripts/perf/lighthouse-report.ts` turns the median runs into one table for each page. The table goes to the step summary and to one sticky comment on the pull request. The comment action is `marocchino/sticky-pull-request-comment`, pinned by SHA. Each push updates the same comment.
