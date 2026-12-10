@@ -108,16 +108,16 @@ The template has no branded ids and no table owner map yet. A project that adds 
 
 | ID     | Requirement                                                 | Status | Control or reason                                               | Proof                                              |
 | ------ | ----------------------------------------------------------- | ------ | --------------------------------------------------------------- | -------------------------------------------------- |
-| V4.1.1 | Send a `Content-Type` with a charset that matches the body. | met    | Nitro sets a `Content-Type` with `charset=utf-8` for text types | `vite.config.ts`, `e2e/smoke.spec.ts`    |
+| V4.1.1 | Send a `Content-Type` with a charset that matches the body. | met    | Nitro sets a `Content-Type` with `charset=utf-8` for text types | `vite.config.ts`, `e2e/smoke.spec.ts`              |
 | V4.4.1 | Use WSS for all WebSocket connections.                      | met    | The CSP `connect-src` allows `wss://` only for the Convex host  | `server/headers.ts`, `tests/serverHeaders.test.ts` |
 
 ## V5 File Handling
 
-| ID     | Requirement                                              | Status         | Control or reason                                                                       | Proof                                           |
-| ------ | -------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| V5.2.1 | Accept only files of a size the app can process.         | not applicable | The template has no file upload. A project that adds uploads sets this row to `to fill` | -                                               |
-| V5.2.2 | Check that the extension matches the content type.       | not applicable | The template has no file upload. A project that adds uploads sets this row to `to fill` | -                                               |
-| V5.3.1 | Do not execute uploaded files as server code.            | not applicable | The template has no file upload. A project that adds uploads sets this row to `to fill` | -                                               |
+| ID     | Requirement                                              | Status         | Control or reason                                                                       | Proof                                 |
+| ------ | -------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------- | ------------------------------------- |
+| V5.2.1 | Accept only files of a size the app can process.         | not applicable | The template has no file upload. A project that adds uploads sets this row to `to fill` | -                                     |
+| V5.2.2 | Check that the extension matches the content type.       | not applicable | The template has no file upload. A project that adds uploads sets this row to `to fill` | -                                     |
+| V5.3.1 | Do not execute uploaded files as server code.            | not applicable | The template has no file upload. A project that adds uploads sets this row to `to fill` | -                                     |
 | V5.3.2 | Build file paths from trusted data, not user file names. | met            | Nitro serves static files only from `.output/public` and refuses a path outside it      | `vite.config.ts`, `e2e/smoke.spec.ts` |
 
 ## V6 Authentication
