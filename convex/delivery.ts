@@ -115,8 +115,8 @@ async function attempt(
   const flag = resolveFlag('mail.send', env.flags)
   event.add({ flag_value: flag.value, flag_source: flag.source })
   if (!flag.value) return { kind: 'rejected', code: 'SEND_OFF' }
-  const apiKey = env.secrets.RESEND_API_KEY
-  if (apiKey === undefined) return { kind: 'rejected', code: 'NO_API_KEY' }
+  const bearer = env.secrets.RESEND_API_KEY
+  if (bearer === undefined) return { kind: 'rejected', code: 'NO_API_KEY' }
   const outgoing = await ctx.runQuery(internal.compose.outgoing, { messageDocId })
   if (outgoing === null) return { kind: 'skip', reason: 'missing' }
   const { message } = outgoing
@@ -130,7 +130,7 @@ async function attempt(
     attachments: attachments.length,
     is_reply: message.inReplyTo !== undefined,
   })
-  return postEmail(apiKey, idempotencyKeyOf(messageDocId), requestOf(outgoing, attachments))
+  return postEmail(bearer, idempotencyKeyOf(messageDocId), requestOf(outgoing, attachments))
 }
 
 export const deliver = internalAction({

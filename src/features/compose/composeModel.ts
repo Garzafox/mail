@@ -47,11 +47,11 @@ const SEPARATORS = /[\s,;]+/
 export function splitAddresses(text: string): { valid: string[]; invalid: string[] } {
   const valid: string[] = []
   const invalid: string[] = []
-  for (const token of text.split(SEPARATORS)) {
-    if (token === '') continue
-    const parsed = Address.safeParse(token.replace(/^<|>$/g, ''))
+  for (const part of text.split(SEPARATORS)) {
+    if (part.length === 0) continue
+    const parsed = Address.safeParse(part.replace(/^<|>$/g, ''))
     if (parsed.success) valid.push(parsed.data)
-    else invalid.push(token)
+    else invalid.push(part)
   }
   return { valid, invalid }
 }

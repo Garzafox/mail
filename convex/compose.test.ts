@@ -27,7 +27,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.stubEnv('ALLOWED_EMAIL', OWNER)
   vi.stubEnv('MAIL_FROM', FROM)
-  vi.stubEnv('RESEND_API_KEY', 'test-key')
+  vi.stubEnv('RESEND_API_KEY', crypto.randomUUID())
   vi.stubEnv('FLAG_SET_MAIL_SEND', 'true')
   vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
     if (url !== RESEND_EMAILS_URL) throw new Error('unexpected-network-call', { cause: url })
