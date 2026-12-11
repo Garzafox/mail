@@ -1,6 +1,8 @@
 name: Owner path
 
 on:
+  push:
+    branches: [probe/owner-path]
   pull_request_target:
     types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
 
