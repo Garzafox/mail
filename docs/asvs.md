@@ -4,7 +4,7 @@ This file maps each level 1 requirement of the OWASP Application Security Verifi
 
 > **Limits.** This is a checklist for the team. It is not a certification. A self-assessment is not proof for a client. It is not legal advice.
 
-Fill mode: template
+Fill mode: project
 
 ## Source
 
@@ -83,38 +83,38 @@ The template has no branded ids and no table owner map yet. A project that adds 
 
 ## V1 Encoding and Sanitization
 
-| ID     | Requirement                                                | Status         | Control or reason                                                                             | Proof                                                                          |
-| ------ | ---------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| V1.2.1 | Encode HTTP, HTML and XML output for its context.          | to fill        | to fill                                                                                       | -                                                                              |
-| V1.2.2 | Encode untrusted data in dynamically built URLs.           | to fill        | to fill                                                                                       | -                                                                              |
-| V1.2.3 | Encode data when you build JavaScript or JSON.             | to fill        | to fill                                                                                       | -                                                                              |
-| V1.2.4 | Use parameterized queries for database access.             | to fill        | to fill                                                                                       | -                                                                              |
-| V1.2.5 | Prevent OS command injection.                              | to fill        | to fill                                                                                       | -                                                                              |
-| V1.3.1 | Sanitize HTML from rich text editors with a known library. | to fill        | to fill                                                                                       | -                                                                              |
-| V1.3.2 | Do not use `eval()` or other dynamic code execution.       | met            | The CSP sets `script-src 'self'`, so the browser runs no `eval`. Semgrep scans the code in CI | `server/headers.ts`, `tests/serverHeaders.test.ts`, `.github/workflows/ci.yml` |
-| V1.5.1 | Configure XML parsers without external entities.           | not applicable | The template parses no XML. A project that parses XML sets this row to `to fill`              | -                                                                              |
+| ID     | Requirement                                                | Status         | Control or reason                                                                                                    | Proof                                                                          |
+| ------ | ---------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| V1.2.1 | Encode HTTP, HTML and XML output for its context.          | gap            | React escapes text by default. Mail HTML has no sandbox yet. The inbox view in #11 adds the sandboxed iframe         | #11                                                                            |
+| V1.2.2 | Encode untrusted data in dynamically built URLs.           | gap            | The app builds no URL from mail data yet. #11 adds mail links with a scheme check                                    | #11                                                                            |
+| V1.2.3 | Encode data when you build JavaScript or JSON.             | not applicable | The app builds no JavaScript and no JSON text from untrusted data. It only calls `JSON.stringify` on its own objects | -                                                                              |
+| V1.2.4 | Use parameterized queries for database access.             | not applicable | Convex has no SQL. The code reads data through typed `withIndex` queries                                             | -                                                                              |
+| V1.2.5 | Prevent OS command injection.                              | not applicable | The app code runs no operating system command                                                                        | -                                                                              |
+| V1.3.1 | Sanitize HTML from rich text editors with a known library. | gap            | The app has no rich text editor. Received mail HTML needs a sanitizer. #11 adds it                                   | #11                                                                            |
+| V1.3.2 | Do not use `eval()` or other dynamic code execution.       | met            | The CSP sets `script-src 'self'`, so the browser runs no `eval`. Semgrep scans the code in CI                        | `server/headers.ts`, `tests/serverHeaders.test.ts`, `.github/workflows/ci.yml` |
+| V1.5.1 | Configure XML parsers without external entities.           | not applicable | The template parses no XML. A project that parses XML sets this row to `to fill`                                     | -                                                                              |
 
 ## V2 Validation and Business Logic
 
-| ID     | Requirement                                         | Status  | Control or reason | Proof |
-| ------ | --------------------------------------------------- | ------- | ----------------- | ----- |
-| V2.1.1 | Document input validation rules for each data item. | to fill | to fill           | -     |
-| V2.2.1 | Validate input against business expectations.       | to fill | to fill           | -     |
-| V2.2.2 | Validate input at a trusted service layer.          | to fill | to fill           | -     |
-| V2.3.1 | Process flow steps in order, without skips.         | to fill | to fill           | -     |
+| ID     | Requirement                                         | Status | Control or reason                                                                                                                | Proof                                                                                |
+| ------ | --------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| V2.1.1 | Document input validation rules for each data item. | met    | `docs/mail-data-model.md` lists the limit of each data item. `convex/lib/mailLimits.ts` holds the values                         | `docs/mail-data-model.md`, `convex/lib/mailLimits.test.ts`                           |
+| V2.2.1 | Validate input against business expectations.       | met    | Branded types and the limits check each value. A write over a limit stores nothing                                               | `convex/lib/brand.test.ts`, `convex/lib/mailLimits.test.ts`, `convex/ingest.test.ts` |
+| V2.2.2 | Validate input at a trusted service layer.          | met    | The Convex write modules check each input on the server. The browser is not trusted                                              | `convex/ingest.test.ts`, `convex/schema.test.ts`                                     |
+| V2.3.1 | Process flow steps in order, without skips.         | gap    | The only flow today is the OAuth sign-in, and Better Auth checks its `state`. The send flow with an idempotency key lands in #12 | #12                                                                                  |
 
 ## V3 Web Frontend Security
 
-| ID     | Requirement                                                                  | Status  | Control or reason                                                                                                                                         | Proof                                                                    |
-| ------ | ---------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| V3.2.1 | Stop browsers rendering responses in the wrong context.                      | met     | `X-Content-Type-Options: nosniff` on every response                                                                                                       | `server/headers.ts`, `tests/serverHeaders.test.ts`                       |
-| V3.2.2 | Render text as text, not as HTML.                                            | to fill | to fill                                                                                                                                                   | -                                                                        |
-| V3.3.1 | Set `Secure` on cookies and use a `__Secure-` or `__Host-` prefix.           | met     | Better Auth cookies use the `__Host-mail.` prefix with `Secure`, `HttpOnly`, `SameSite=Lax` and `Path=/`                                                  | `convex/lib/authOptions.ts`, `convex/lib/authOptions.test.ts`            |
-| V3.4.1 | Send HSTS on all responses, max-age at least one year.                       | met     | `Strict-Transport-Security` with `max-age` of two years on every response                                                                                 | `server/headers.ts`, `tests/serverHeaders.test.ts`                       |
-| V3.4.2 | Use a fixed CORS origin or an allowlist.                                     | met     | The server sends no `Access-Control-Allow-Origin` header and sets `Cross-Origin-Resource-Policy: same-origin`                                             | `server/headers.ts`, `tests/serverHeaders.test.ts`                       |
-| V3.5.1 | Without CORS preflight, stop cross-origin use of sensitive functions (CSRF). | met     | A request middleware refuses each POST, PUT, PATCH and DELETE whose `Origin` is not the site origin. Better Auth checks `Origin` against `trustedOrigins` | `src/global/origin.ts`, `src/global/origin.test.ts`, `e2e/smoke.spec.ts` |
-| V3.5.2 | If you rely on CORS preflight, make sure a simple request cannot skip it.    | to fill | to fill                                                                                                                                                   | -                                                                        |
-| V3.5.3 | Use POST, PUT, PATCH or DELETE for sensitive functions.                      | met     | Sign-in starts with POST. Each server function that changes state uses POST and the auth middleware                                                       | `src/global/authClient.ts`, `tests/routeAuthz.test.ts`                   |
+| ID     | Requirement                                                                  | Status         | Control or reason                                                                                                                                         | Proof                                                                    |
+| ------ | ---------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| V3.2.1 | Stop browsers rendering responses in the wrong context.                      | met            | `X-Content-Type-Options: nosniff` on every response                                                                                                       | `server/headers.ts`, `tests/serverHeaders.test.ts`                       |
+| V3.2.2 | Render text as text, not as HTML.                                            | gap            | React renders text as text. The mail view must keep that for subject and sender. #11 adds a test                                                          | #11                                                                      |
+| V3.3.1 | Set `Secure` on cookies and use a `__Secure-` or `__Host-` prefix.           | met            | Better Auth cookies use the `__Host-mail.` prefix with `Secure`, `HttpOnly`, `SameSite=Lax` and `Path=/`                                                  | `convex/lib/authOptions.ts`, `convex/lib/authOptions.test.ts`            |
+| V3.4.1 | Send HSTS on all responses, max-age at least one year.                       | met            | `Strict-Transport-Security` with `max-age` of two years on every response                                                                                 | `server/headers.ts`, `tests/serverHeaders.test.ts`                       |
+| V3.4.2 | Use a fixed CORS origin or an allowlist.                                     | met            | The server sends no `Access-Control-Allow-Origin` header and sets `Cross-Origin-Resource-Policy: same-origin`                                             | `server/headers.ts`, `tests/serverHeaders.test.ts`                       |
+| V3.5.1 | Without CORS preflight, stop cross-origin use of sensitive functions (CSRF). | met            | A request middleware refuses each POST, PUT, PATCH and DELETE whose `Origin` is not the site origin. Better Auth checks `Origin` against `trustedOrigins` | `src/global/origin.ts`, `src/global/origin.test.ts`, `e2e/smoke.spec.ts` |
+| V3.5.2 | If you rely on CORS preflight, make sure a simple request cannot skip it.    | not applicable | The app does not rely on a CORS preflight. It checks `Origin` on each state-changing request (V3.5.1)                                                     | -                                                                        |
+| V3.5.3 | Use POST, PUT, PATCH or DELETE for sensitive functions.                      | met            | Sign-in starts with POST. Each server function that changes state uses POST and the auth middleware                                                       | `src/global/authClient.ts`, `tests/routeAuthz.test.ts`                   |
 
 ## V4 API and Web Service
 
@@ -152,32 +152,32 @@ The template has no branded ids and no table owner map yet. A project that adds 
 
 ## V7 Session Management
 
-| ID     | Requirement                                                 | Status  | Control or reason                                                                                                      | Proof                                             |
-| ------ | ----------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| V7.2.1 | Verify session tokens in a trusted backend.                 | met     | Better Auth checks the session in Convex. Convex checks the JWT, then each guarded function checks the allowed address | `convex/lib/functions.ts`, `convex/hello.test.ts` |
-| V7.2.2 | Use dynamic session tokens, not static secrets.             | met     | Better Auth makes a random session token for each sign-in                                                              | `convex/lib/authOptions.test.ts`                  |
-| V7.2.3 | Make reference session tokens unique and random (128 bits). | met     | Better Auth makes a random session token of 32 characters for each session                                             | `convex/lib/authOptions.ts`                       |
-| V7.2.4 | Issue a new session token at each authentication.           | met     | Each Google sign-in makes a new session and a new cookie                                                               | `convex/lib/authOptions.test.ts`                  |
-| V7.4.1 | After logout or expiry, refuse the session.                 | met     | Better Auth refuses an expired session. The session lasts 7 days and renews each day on use                            | `convex/lib/authOptions.test.ts`                  |
-| V7.4.2 | End all sessions when an account is disabled or deleted.    | to fill | to fill                                                                                                                | -                                                 |
+| ID     | Requirement                                                 | Status | Control or reason                                                                                                      | Proof                                                          |
+| ------ | ----------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| V7.2.1 | Verify session tokens in a trusted backend.                 | met    | Better Auth checks the session in Convex. Convex checks the JWT, then each guarded function checks the allowed address | `convex/lib/functions.ts`, `convex/hello.test.ts`              |
+| V7.2.2 | Use dynamic session tokens, not static secrets.             | met    | Better Auth makes a random session token for each sign-in                                                              | `convex/lib/authOptions.test.ts`                               |
+| V7.2.3 | Make reference session tokens unique and random (128 bits). | met    | Better Auth makes a random session token of 32 characters for each session                                             | `convex/lib/authOptions.ts`                                    |
+| V7.2.4 | Issue a new session token at each authentication.           | met    | Each Google sign-in makes a new session and a new cookie                                                               | `convex/lib/authOptions.test.ts`                               |
+| V7.4.1 | After logout or expiry, refuse the session.                 | met    | Better Auth refuses an expired session. The session lasts 7 days and renews each day on use                            | `convex/lib/authOptions.test.ts`                               |
+| V7.4.2 | End all sessions when an account is disabled or deleted.    | met    | Each function checks the session email against `ALLOWED_EMAIL`. A removed or changed address stops all access at once  | `convex/lib/allowedAccount.test.ts`, `convex/lib/functions.ts` |
 
 ## V8 Authorization
 
-| ID     | Requirement                                                  | Status  | Control or reason                                                                                                                                                                                            | Proof                                                                                                                                                          |
-| ------ | ------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| V8.1.1 | Document function-level and data-level access rules.         | met     | ADR 0006 and ADR 0028 state the rule. `PUBLIC_FUNCTIONS`, `PUBLIC_HTTP_ROUTES`, `PUBLIC_ROUTES` and `PUBLIC_SERVER_FUNCTIONS` list each public entry                                                         | `docs/adr/0006-convex-authorization-builders.md`, `docs/adr/0028-google-sign-in-one-account.md`, `convex/lib/publicAllowlist.ts`, `src/global/publicRoutes.ts` |
-| V8.2.1 | Restrict functions to users with explicit permission.        | met     | Each Convex function uses a builder. `authedQuery` and `authedMutation` need the allowed, verified address. Two tests fail on a public function, an HTTP route, a route or a server function without a guard | `convex/lib/functions.ts`, `convex/authzCoverage.test.ts`, `tests/convexAuthz.test.ts`, `tests/routeAuthz.test.ts`                                             |
-| V8.2.2 | Restrict data to users with permission for that item (IDOR). | to fill | to fill                                                                                                                                                                                                      | -                                                                                                                                                              |
-| V8.3.1 | Enforce authorization in a trusted service layer.            | met     | The builders check the identity and the allowed address in the Convex function. The `_authed` route guard is a second layer                                                                                  | `convex/lib/functions.ts`, `src/routes/_authed.tsx`, `convex/authzCoverage.test.ts`                                                                            |
+| ID     | Requirement                                                  | Status | Control or reason                                                                                                                                                                                            | Proof                                                                                                                                                          |
+| ------ | ------------------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| V8.1.1 | Document function-level and data-level access rules.         | met    | ADR 0006 and ADR 0028 state the rule. `PUBLIC_FUNCTIONS`, `PUBLIC_HTTP_ROUTES`, `PUBLIC_ROUTES` and `PUBLIC_SERVER_FUNCTIONS` list each public entry                                                         | `docs/adr/0006-convex-authorization-builders.md`, `docs/adr/0028-google-sign-in-one-account.md`, `convex/lib/publicAllowlist.ts`, `src/global/publicRoutes.ts` |
+| V8.2.1 | Restrict functions to users with explicit permission.        | met    | Each Convex function uses a builder. `authedQuery` and `authedMutation` need the allowed, verified address. Two tests fail on a public function, an HTTP route, a route or a server function without a guard | `convex/lib/functions.ts`, `convex/authzCoverage.test.ts`, `tests/convexAuthz.test.ts`, `tests/routeAuthz.test.ts`                                             |
+| V8.2.2 | Restrict data to users with permission for that item (IDOR). | met    | One allowed account owns all data. The app has no per-user record id. Each function checks that account                                                                                                      | `convex/authzCoverage.test.ts`, `convex/lib/allowedAccount.test.ts`                                                                                            |
+| V8.3.1 | Enforce authorization in a trusted service layer.            | met    | The builders check the identity and the allowed address in the Convex function. The `_authed` route guard is a second layer                                                                                  | `convex/lib/functions.ts`, `src/routes/_authed.tsx`, `convex/authzCoverage.test.ts`                                                                            |
 
 ## V9 Self-contained Tokens
 
-| ID     | Requirement                                            | Status  | Control or reason | Proof |
-| ------ | ------------------------------------------------------ | ------- | ----------------- | ----- |
-| V9.1.1 | Validate self-contained token signatures before use.   | to fill | to fill           | -     |
-| V9.1.2 | Allow only listed algorithms for tokens.               | to fill | to fill           | -     |
-| V9.1.3 | Take token keys only from trusted, configured sources. | to fill | to fill           | -     |
-| V9.2.1 | Accept a token only inside its validity time.          | to fill | to fill           | -     |
+| ID     | Requirement                                            | Status | Control or reason                                                                                                                                | Proof                                                     |
+| ------ | ------------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| V9.1.1 | Validate self-contained token signatures before use.   | met    | Convex checks the signature of the JWT with the key set of the Better Auth provider. This is a platform control. The repo only sets the provider | `convex/auth.config.ts`                                   |
+| V9.1.2 | Allow only listed algorithms for tokens.               | met    | Convex accepts only the algorithms of the configured provider. This is a platform control                                                        | `convex/auth.config.ts`                                   |
+| V9.1.3 | Take token keys only from trusted, configured sources. | met    | The key source is the provider in the auth config, not a value from the token                                                                    | `convex/auth.config.ts`                                   |
+| V9.2.1 | Accept a token only inside its validity time.          | met    | Convex checks `exp` and `nbf` of the JWT. The session lasts 7 days                                                                               | `convex/auth.config.ts`, `convex/lib/authOptions.test.ts` |
 
 ## V10 OAuth and OIDC
 
@@ -191,37 +191,37 @@ The template has no branded ids and no table owner map yet. A project that adds 
 
 ## V11 Cryptography
 
-| ID      | Requirement                                           | Status  | Control or reason | Proof |
-| ------- | ----------------------------------------------------- | ------- | ----------------- | ----- |
-| V11.3.1 | Do not use ECB or weak padding.                       | to fill | to fill           | -     |
-| V11.3.2 | Use only approved ciphers and modes, such as AES-GCM. | to fill | to fill           | -     |
-| V11.4.1 | Use only approved hash functions.                     | to fill | to fill           | -     |
+| ID      | Requirement                                           | Status         | Control or reason                                                             | Proof |
+| ------- | ----------------------------------------------------- | -------------- | ----------------------------------------------------------------------------- | ----- |
+| V11.3.1 | Do not use ECB or weak padding.                       | not applicable | The app code encrypts no data. Convex encrypts at rest. SOPS uses age         | -     |
+| V11.3.2 | Use only approved ciphers and modes, such as AES-GCM. | not applicable | The app code uses no cipher. The libraries and the platform choose the modes  | -     |
+| V11.4.1 | Use only approved hash functions.                     | not applicable | The app code calls no hash function. Better Auth and Convex choose the hashes | -     |
 
 ## V12 Secure Communication
 
-| ID      | Requirement                                               | Status  | Control or reason                                                     | Proof                                              |
-| ------- | --------------------------------------------------------- | ------- | --------------------------------------------------------------------- | -------------------------------------------------- |
-| V12.1.1 | Enable only TLS 1.2 and 1.3.                              | to fill | to fill                                                               | -                                                  |
-| V12.2.1 | Use TLS for all external HTTP services, with no fallback. | met     | `convexHost` accepts `https` URLs only. The CSP allows no `http` host | `server/headers.ts`, `tests/serverHeaders.test.ts` |
-| V12.2.2 | Use publicly trusted certificates.                        | to fill | to fill                                                               | -                                                  |
+| ID      | Requirement                                               | Status | Control or reason                                                                       | Proof                                              |
+| ------- | --------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| V12.1.1 | Enable only TLS 1.2 and 1.3.                              | gap    | Traefik on Dokploy ends TLS. The Dokploy app and domain are not live yet. #21 sets them | #21                                                |
+| V12.2.1 | Use TLS for all external HTTP services, with no fallback. | met    | `convexHost` accepts `https` URLs only. The CSP allows no `http` host                   | `server/headers.ts`, `tests/serverHeaders.test.ts` |
+| V12.2.2 | Use publicly trusted certificates.                        | gap    | Traefik gets a public certificate for the domain. This starts when #21 sets the domain  | #21                                                |
 
 ## V13 Configuration
 
-| ID      | Requirement                                         | Status  | Control or reason | Proof |
-| ------- | --------------------------------------------------- | ------- | ----------------- | ----- |
-| V13.4.1 | Deploy without `.git` or other source control data. | to fill | to fill           | -     |
+| ID      | Requirement                                         | Status | Control or reason                                                       | Proof                                                      |
+| ------- | --------------------------------------------------- | ------ | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
+| V13.4.1 | Deploy without `.git` or other source control data. | met    | `.dockerignore` removes `.git`. The runtime image copies only `.output` | `.dockerignore`, `Dockerfile`, `tests/dockerImage.test.ts` |
 
 ## V14 Data Protection
 
-| ID      | Requirement                                            | Status  | Control or reason | Proof |
-| ------- | ------------------------------------------------------ | ------- | ----------------- | ----- |
-| V14.2.1 | Keep sensitive data out of URLs and query strings.     | to fill | to fill           | -     |
-| V14.3.1 | Clear authenticated data from the client after logout. | to fill | to fill           | -     |
+| ID      | Requirement                                            | Status | Control or reason                                                                                         | Proof |
+| ------- | ------------------------------------------------------ | ------ | --------------------------------------------------------------------------------------------------------- | ----- |
+| V14.2.1 | Keep sensitive data out of URLs and query strings.     | gap    | Today a URL holds only an error code. The mail routes in #11 must keep subjects and addresses out of URLs | #11   |
+| V14.3.1 | Clear authenticated data from the client after logout. | gap    | The app has no sign-out control yet. #11 adds sign-out that clears the cache of the client                | #11   |
 
 ## V15 Secure Coding and Architecture
 
-| ID      | Requirement                                                 | Status  | Control or reason                                                                 | Proof                                                |
-| ------- | ----------------------------------------------------------- | ------- | --------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| V15.1.1 | Document remediation time frames for vulnerable components. | to fill | to fill                                                                           | -                                                    |
-| V15.2.1 | Keep components inside the remediation time frames.         | met     | `pnpm audit --audit-level=high` runs in CI. Dependabot opens update pull requests | `.github/workflows/ci.yml`, `.github/dependabot.yml` |
-| V15.3.1 | Return only the needed fields of a data object.             | to fill | to fill                                                                           | -                                                    |
+| ID      | Requirement                                                 | Status | Control or reason                                                                                      | Proof                                                |
+| ------- | ----------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| V15.1.1 | Document remediation time frames for vulnerable components. | met    | `docs/audits.md` sets fix times for vulnerable components. Dependabot opens the updates                | `docs/audits.md`, `.github/dependabot.yml`           |
+| V15.2.1 | Keep components inside the remediation time frames.         | met    | `pnpm audit --audit-level=high` runs in CI. Dependabot opens update pull requests                      | `.github/workflows/ci.yml`, `.github/dependabot.yml` |
+| V15.3.1 | Return only the needed fields of a data object.             | gap    | The message list and message queries do not exist yet. #11 returns only the fields that the view needs | #11                                                  |
