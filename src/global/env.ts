@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod.ts'
 
 const schema = z.object({
   VITE_CONVEX_URL: z.url().optional(),

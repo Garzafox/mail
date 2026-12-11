@@ -236,6 +236,25 @@ export default defineConfig(
     },
   },
   {
+    name: 'project/jitless-zod',
+    files: ['src/**/*.{ts,tsx}', `${CANARY}/zod-import.ts`],
+    ignores: ['src/global/zod.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'zod',
+              message:
+                'Import z from src/global/zod.ts. It sets jitless mode, so Zod never probes eval under the CSP.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     name: 'project/convex-builders',
     files: ['convex/**/*.ts', `${CANARY}/convex/**/*.ts`],
     ignores: ['convex/lib/functions.ts', 'convex/**/*.test.ts'],
