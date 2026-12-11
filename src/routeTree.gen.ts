@@ -11,9 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as SignInRouteImport } from './routes/sign-in'
-import { Route as SpikeRouteImport } from './routes/spike'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as AuthedMailFolderChar123ThreadIdChar125RouteImport } from './routes/_authed/mail.$folder.{-$threadId}'
+import { Route as SampleMailFolderChar123ThreadIdChar125RouteImport } from './routes/sample.mail.$folder.{-$threadId}'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -22,11 +23,6 @@ const AuthedRoute = AuthedRouteImport.update({
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SpikeRoute = SpikeRouteImport.update({
-  id: '/spike',
-  path: '/spike',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
@@ -39,46 +35,72 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthedMailFolderChar123ThreadIdChar125Route =
+  AuthedMailFolderChar123ThreadIdChar125RouteImport.update({
+    id: '/mail/$folder/{-$threadId}',
+    path: '/mail/$folder/{-$threadId}',
+    getParentRoute: () => AuthedRoute,
+  } as any)
+const SampleMailFolderChar123ThreadIdChar125Route =
+  SampleMailFolderChar123ThreadIdChar125RouteImport.update({
+    id: '/sample/mail/$folder/{-$threadId}',
+    path: '/sample/mail/$folder/{-$threadId}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
   '/sign-in': typeof SignInRoute
-  '/spike': typeof SpikeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/mail/$folder/{-$threadId}': typeof AuthedMailFolderChar123ThreadIdChar125Route
+  '/sample/mail/$folder/{-$threadId}': typeof SampleMailFolderChar123ThreadIdChar125Route
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
-  '/spike': typeof SpikeRoute
   '/': typeof AuthedIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/mail/$folder/{-$threadId}': typeof AuthedMailFolderChar123ThreadIdChar125Route
+  '/sample/mail/$folder/{-$threadId}': typeof SampleMailFolderChar123ThreadIdChar125Route
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
   '/sign-in': typeof SignInRoute
-  '/spike': typeof SpikeRoute
   '/_authed/': typeof AuthedIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_authed/mail/$folder/{-$threadId}': typeof AuthedMailFolderChar123ThreadIdChar125Route
+  '/sample/mail/$folder/{-$threadId}': typeof SampleMailFolderChar123ThreadIdChar125Route
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sign-in' | '/spike' | '/api/auth/$'
+  fullPaths:
+    | '/'
+    | '/sign-in'
+    | '/api/auth/$'
+    | '/mail/$folder/{-$threadId}'
+    | '/sample/mail/$folder/{-$threadId}'
   fileRoutesByTo: FileRoutesByTo
-  to: '/sign-in' | '/spike' | '/' | '/api/auth/$'
+  to:
+    | '/sign-in'
+    | '/'
+    | '/api/auth/$'
+    | '/mail/$folder/{-$threadId}'
+    | '/sample/mail/$folder/{-$threadId}'
   id:
     | '__root__'
     | '/_authed'
     | '/sign-in'
-    | '/spike'
     | '/_authed/'
     | '/api/auth/$'
+    | '/_authed/mail/$folder/{-$threadId}'
+    | '/sample/mail/$folder/{-$threadId}'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AuthedRoute: typeof AuthedRouteWithChildren
   SignInRoute: typeof SignInRoute
-  SpikeRoute: typeof SpikeRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  SampleMailFolderChar123ThreadIdChar125Route: typeof SampleMailFolderChar123ThreadIdChar125Route
 }
 
 declare module '@tanstack/react-router' {
@@ -97,13 +119,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/spike': {
-      id: '/spike'
-      path: '/spike'
-      fullPath: '/spike'
-      preLoaderRoute: typeof SpikeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_authed/': {
       id: '/_authed/'
       path: '/'
@@ -118,15 +133,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authed/mail/$folder/{-$threadId}': {
+      id: '/_authed/mail/$folder/{-$threadId}'
+      path: '/mail/$folder/{-$threadId}'
+      fullPath: '/mail/$folder/{-$threadId}'
+      preLoaderRoute: typeof AuthedMailFolderChar123ThreadIdChar125RouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/sample/mail/$folder/{-$threadId}': {
+      id: '/sample/mail/$folder/{-$threadId}'
+      path: '/sample/mail/$folder/{-$threadId}'
+      fullPath: '/sample/mail/$folder/{-$threadId}'
+      preLoaderRoute: typeof SampleMailFolderChar123ThreadIdChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AuthedRouteChildren {
   AuthedIndexRoute: typeof AuthedIndexRoute
+  AuthedMailFolderChar123ThreadIdChar125Route: typeof AuthedMailFolderChar123ThreadIdChar125Route
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedIndexRoute: AuthedIndexRoute,
+  AuthedMailFolderChar123ThreadIdChar125Route:
+    AuthedMailFolderChar123ThreadIdChar125Route,
 }
 
 const AuthedRouteWithChildren =
@@ -135,8 +167,9 @@ const AuthedRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AuthedRoute: AuthedRouteWithChildren,
   SignInRoute: SignInRoute,
-  SpikeRoute: SpikeRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  SampleMailFolderChar123ThreadIdChar125Route:
+    SampleMailFolderChar123ThreadIdChar125Route,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

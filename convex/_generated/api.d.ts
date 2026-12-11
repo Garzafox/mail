@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as attachmentFiles from "../attachmentFiles.js";
 import type * as auth from "../auth.js";
 import type * as authRateLimit from "../authRateLimit.js";
 import type * as crons from "../crons.js";
@@ -20,6 +21,7 @@ import type * as lib_functions from "../lib/functions.js";
 import type * as lib_publicAllowlist from "../lib/publicAllowlist.js";
 import type * as lib_wideEvent from "../lib/wideEvent.js";
 import type * as mail from "../mail.js";
+import type * as mailCleanup from "../mailCleanup.js";
 import type * as rules_greetingRules from "../rules/greetingRules.js";
 
 import type {
@@ -29,6 +31,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  attachmentFiles: typeof attachmentFiles;
   auth: typeof auth;
   authRateLimit: typeof authRateLimit;
   crons: typeof crons;
@@ -41,6 +44,7 @@ declare const fullApi: ApiFromModules<{
   "lib/publicAllowlist": typeof lib_publicAllowlist;
   "lib/wideEvent": typeof lib_wideEvent;
   mail: typeof mail;
+  mailCleanup: typeof mailCleanup;
   "rules/greetingRules": typeof rules_greetingRules;
 }>;
 

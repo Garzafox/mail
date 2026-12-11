@@ -1,0 +1,165 @@
+import { RouterProvider, createMemoryHistory } from '@tanstack/react-router'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const session = vi.hoisted((): { token: string | null } => ({ token: null }))
+
+vi.mock('@tanstack/react-start', () => ({ getGlobalStartContext: () => ({ nonce: undefined }) }))
+
+vi.mock('../../global/session.ts', () => ({ getAuthToken: () => Promise.resolve(session.token) }))
+
+const { createAppRouter } = await import('../../router.tsx')
+const { resetSample } = await import('./sampleSource.ts')
+
+function open(path: string) {
+  const router = createAppRouter({ history: createMemoryHistory({ initialEntries: [path] }) })
+  render(<RouterProvider router={router} />)
+  return router
+}
+
+beforeEach(() => {
+  session.token = null
+  resetSample()
+})
+
+const options = () => within(screen.getByRole('listbox')).getAllByRole('option')
+
+describe('the folder routes', () => {
+  it('lists unread mail first by time and marks the inbox as current', async () => {
+    open('/sample/mail/inbox')
+    await screen.findByRole('listbox', { name: 'Inbox messages' })
+    const names = ['Ada Example', 'Grace Example', 'Alan Example', 'Promo Weekly', 'Edsger Example']
+    options().forEach((option, i) => {
+      expect(option).toHaveTextContent(names[i] ?? 'missing')
+    })
+    expect(options()).toHaveLength(names.length)
+    expect(screen.getByText(/Sample data/)).toBeInTheDocument()
+  })
+
+  it('links the four folders and marks the current one', async () => {
+    open('/sample/mail/sent')
+    const nav = await screen.findByRole('navigation', { name: 'Folders' })
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((l) => l.textContent),
+    ).toEqual(['Inbox', 'Sent', 'Archive', 'Trash'])
+    expect(within(nav).getByRole('link', { name: 'Sent' })).toHaveAttribute('aria-current', 'page')
+    expect(await screen.findByText('To edsger@example.test')).toBeInTheDocument()
+  })
+
+  it('shows the empty trash text', async () => {
+    open('/sample/mail/trash')
+    expect(await screen.findByText(/The trash is empty/)).toBeInTheDocument()
+  })
+
+  it('shows a clear text for an unknown folder', async () => {
+    open('/sample/mail/spam')
+    expect(await screen.findByText(/does not exist/i)).toBeInTheDocument()
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+})
+
+describe('the conversation route', () => {
+  it('opens a conversation from the list and marks it read', async () => {
+    const router = open('/sample/mail/inbox')
+    fireEvent.click(within(await screen.findByRole('listbox')).getByText('Lunch on Friday'))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Lunch on Friday' })).toBeVisible()
+    expect(router.state.location.pathname).toBe('/sample/mail/inbox/t1%40example.test')
+    expect(
+      within(screen.getByRole('article')).getByText(/free for lunch on Friday/),
+    ).toBeInTheDocument()
+    await waitFor(() => {
+      expect(options()[0]).not.toHaveTextContent('Unread.')
+    })
+  })
+
+  it('shows both messages of a conversation in time order with their direction', async () => {
+    open('/sample/mail/inbox/t5%40example.test')
+    const article = await screen.findByRole('article')
+    const cards = within(article).getAllByRole('region', { name: /Message from/ })
+    expect(cards).toHaveLength(2)
+    expect(cards[0]).toHaveTextContent('Edsger Example')
+    expect(cards[1]).toHaveTextContent('owner@example.test')
+  })
+
+  it('shows a clear text for a conversation that does not exist', async () => {
+    open('/sample/mail/inbox/nope%40example.test')
+    expect(await screen.findByRole('alert')).toHaveTextContent('does not exist')
+    expect(screen.getByRole('link', { name: 'Back to inbox' })).toBeInTheDocument()
+  })
+
+  it('archives a conversation, returns to the list and announces it', async () => {
+    const router = open('/sample/mail/inbox/t3%40example.test')
+    fireEvent.click(await screen.findByRole('button', { name: 'Archive' }))
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/sample/mail/inbox')
+    })
+    expect(await screen.findByText('Moved to the archive.')).toBeInTheDocument()
+    expect(screen.queryByText('Build is green')).toBeNull()
+    router
+      .navigate({ to: '/sample/mail/$folder/{-$threadId}', params: { folder: 'archive' } })
+      .catch(() => undefined)
+    expect(await screen.findByText('Build is green')).toBeInTheDocument()
+  })
+
+  it('moves a conversation to the trash and back', async () => {
+    const router = open('/sample/mail/inbox/t3%40example.test')
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+    expect(
+      await screen.findByText(/Moved to the trash\. The app deletes it after 30 days/),
+    ).toBeInTheDocument()
+    router
+      .navigate({
+        to: '/sample/mail/$folder/{-$threadId}',
+        params: { folder: 'trash', threadId: 't3@example.test' },
+      })
+      .catch(() => undefined)
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: 'Move back' }))
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/sample/mail/trash')
+    })
+  })
+
+  it('offers a download for each stored attachment', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    URL.revokeObjectURL = vi.fn()
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    open('/sample/mail/inbox/t2%40example.test')
+    const list = await screen.findByRole('region', { name: 'Attachments' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(list).getByText('471 KB')).toBeInTheDocument()
+    fireEvent.click(within(list).getByRole('button', { name: 'Download report-q4.pdf' }))
+    await waitFor(() => {
+      expect(click).toHaveBeenCalledTimes(1)
+    })
+  })
+})
+
+describe('the signed-in tree', () => {
+  it('sends a signed-out visitor from /mail to the sign-in page', async () => {
+    const router = open('/mail/inbox')
+    await screen.findByRole('heading', { level: 1, name: /Sign in/ })
+    expect(router.state.location.pathname).toBe('/sign-in')
+  })
+
+  it('shows the inbox and links inside /mail to a signed-in visitor', async () => {
+    session.token = 'token'
+    const router = open('/mail/inbox')
+    await screen.findByRole('listbox', { name: 'Inbox messages' })
+    expect(router.state.location.pathname).toBe('/mail/inbox')
+    fireEvent.click(
+      within(await screen.findByRole('navigation', { name: 'Folders' })).getByRole('link', {
+        name: 'Sent',
+      }),
+    )
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/mail/sent')
+    })
+    fireEvent.click(await screen.findByText('Re: Meeting notes'))
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/mail/sent/t5%40example.test')
+    })
+  })
+})

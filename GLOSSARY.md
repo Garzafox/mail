@@ -25,6 +25,10 @@ This file holds the domain terms of the project. Use these terms in code, issues
 | Ingest                  | The steps that take a received message from the Resend webhook into storage.                                                         | Import, sync           |
 | Reconcile               | The daily job that lists recent received mail at Resend and ingests each mail that has no message yet.                               | Sync, backfill         |
 | Allowed account         | The one Google account that may sign in. Its address comes from `ALLOWED_EMAIL`.                                                     | Admin, user            |
+| Message frame           | The sandboxed `iframe` that shows the HTML of one message. It has no script and no same-origin right. It runs under its own CSP.     | Preview, viewer        |
+| Remote image            | An image in a message HTML that loads from a web address. The app blocks it until the owner loads images for that one message.       | Tracking pixel, asset  |
+| Trash cleanup           | The daily job `mailCleanup:purgeTrash`. It deletes messages that stayed in the trash for 30 days, with their attachments.            | Purge job, empty trash |
+| Sample data             | The fake messages that the app shows when `VITE_CONVEX_URL` is not set. They use `example.test` addresses.                           | Mock data, demo data   |
 | Ratchet                 | A check that lets a count go down and never up.                                                                                      | Budget                 |
 | Auth rate limit         | One counter in the `authRateLimits` table for one auth path. All callers share it, so a forged client address cannot pass it.        | Throttle               |
 | Sign-in check           | The rule in `convex/rules/signIn.ts` that accepts or refuses a Google sign-in. It returns a reason code, never an address.           | Allowlist hook         |

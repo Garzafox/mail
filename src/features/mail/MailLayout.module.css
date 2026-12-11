@@ -1,0 +1,93 @@
+.mail {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: var(--space-3);
+}
+
+.title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sample {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-1);
+  font-size: var(--font-size-sm);
+}
+
+.nav {
+  min-width: 0;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tab {
+  padding: 0 var(--space-3);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-1);
+  text-decoration: none;
+}
+
+.tab[aria-current='page'] {
+  background: var(--color-selected);
+  color: var(--color-on-selected);
+  font-weight: 700;
+}
+
+.status {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-muted);
+}
+
+.panes {
+  display: grid;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.threadPane {
+  display: none;
+  min-width: 0;
+}
+
+[data-thread-open] .listPane {
+  display: none;
+}
+
+[data-thread-open] .threadPane {
+  display: block;
+}
+
+@media (min-width: 48rem) {
+  .panes {
+    grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
+  }
+
+  [data-thread-open] .listPane,
+  .threadPane {
+    display: block;
+  }
+
+  .listPane {
+    max-height: calc(100dvh - 10rem);
+    overflow: auto;
+  }
+}

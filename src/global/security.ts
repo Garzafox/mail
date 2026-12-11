@@ -1,5 +1,6 @@
 import { createMiddleware } from '@tanstack/react-start'
 import { clientEnv } from './env.ts'
+import { FRAME_CSS_HASH } from './mailFrame.ts'
 
 const NONCE_BYTES = 16
 const NO_STORE = 'private, no-store'
@@ -18,14 +19,23 @@ export function convexHost(url: string | undefined): string | null {
   }
 }
 
-export function buildCsp(convexUrl: string | undefined, nonce: string): string {
+export function buildCsp(
+  convexUrl: string | undefined,
+  nonce: string,
+  convexSiteUrl?: string,
+): string {
   const host = convexHost(convexUrl)
-  const connect = ["'self'", ...(host ? [`https://${host}`, `wss://${host}`] : [])]
+  const siteHost = convexHost(convexSiteUrl)
+  const connect = [
+    "'self'",
+    ...(host ? [`https://${host}`, `wss://${host}`] : []),
+    ...(siteHost ? [`https://${siteHost}`] : []),
+  ]
   const directives: [string, string[]][] = [
     ['default-src', ["'self'"]],
     ['script-src', ["'self'", `'nonce-${nonce}'`]],
-    ['style-src', ["'self'"]],
-    ['img-src', ["'self'", 'data:']],
+    ['style-src', ["'self'", `'${FRAME_CSS_HASH}'`]],
+    ['img-src', ["'self'", 'data:', 'https:']],
     ['font-src', ["'self'"]],
     ['connect-src', connect],
     ['worker-src', ["'self'"]],
@@ -37,14 +47,19 @@ export function buildCsp(convexUrl: string | undefined, nonce: string): string {
   return directives.map(([name, values]) => [name, ...values].join(' ')).join('; ')
 }
 
-export function applySecurity(response: Response, convexUrl: string | undefined, nonce: string) {
-  response.headers.set('content-security-policy', buildCsp(convexUrl, nonce))
+export function applySecurity(
+  response: Response,
+  convexUrl: string | undefined,
+  nonce: string,
+  convexSiteUrl?: string,
+) {
+  response.headers.set('content-security-policy', buildCsp(convexUrl, nonce, convexSiteUrl))
   if (!response.headers.has('cache-control')) response.headers.set('cache-control', NO_STORE)
 }
 
 export const securityMiddleware = createMiddleware({ type: 'request' }).server(async ({ next }) => {
   const nonce = generateNonce()
   const result = await next({ context: { nonce } })
-  applySecurity(result.response, clientEnv.convexUrl, nonce)
+  applySecurity(result.response, clientEnv.convexUrl, nonce, clientEnv.convexSiteUrl)
   return result
 })

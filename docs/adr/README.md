@@ -38,4 +38,5 @@ One file holds one decision. Name it `NNNN-short-title.md`. Copy `0000-template.
 | 0027 | Mail schema: four tables, branded keys, bounded lists |
 | 0028 | Google sign-in for one account                        |
 | 0029 | Resend inbound webhook: verify, claim, fetch, copy    |
+| 0030 | Mail view: safe HTML, attachment download, trash      |
 | 0031 | Off-site backup of Convex                             |

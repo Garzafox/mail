@@ -41,3 +41,5 @@ export const authedMutation: typeof authedMutationBuilder = (definition) =>
   markGuarded(authedMutationBuilder(definition))
 
 export const allowedQuery = authedQuery
+
+export const allowedMutation = authedMutation

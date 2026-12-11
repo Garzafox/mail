@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-const ROUTES = ['/sign-in', '/spike']
+const ROUTES = ['/sign-in', '/sample/mail/inbox', '/sample/mail/inbox/t2%40example.test']
 const SCHEMES = ['light', 'dark'] as const
 const BLOCKING = ['serious', 'critical']
 const MIN_TARGET = 44
