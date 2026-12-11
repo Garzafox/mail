@@ -9,10 +9,12 @@
  */
 
 import type * as hello from "../hello.js";
+import type * as ingest from "../ingest.js";
 import type * as lib_flags from "../lib/flags.js";
 import type * as lib_functions from "../lib/functions.js";
 import type * as lib_publicAllowlist from "../lib/publicAllowlist.js";
 import type * as lib_wideEvent from "../lib/wideEvent.js";
+import type * as mail from "../mail.js";
 import type * as rules_greetingRules from "../rules/greetingRules.js";
 
 import type {
@@ -23,10 +25,12 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   hello: typeof hello;
+  ingest: typeof ingest;
   "lib/flags": typeof lib_flags;
   "lib/functions": typeof lib_functions;
   "lib/publicAllowlist": typeof lib_publicAllowlist;
   "lib/wideEvent": typeof lib_wideEvent;
+  mail: typeof mail;
   "rules/greetingRules": typeof rules_greetingRules;
 }>;
 

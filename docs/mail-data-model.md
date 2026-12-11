@@ -1,0 +1,110 @@
+# Mail data model
+
+This file shows the Convex tables of the mail app. The source is `convex/schema.ts`. ADR 0027 records the decisions.
+
+## Tables
+
+```mermaid
+erDiagram
+    threads ||--o{ messages : "holds (threadId)"
+    messages ||--o{ attachments : "has (messageDocId)"
+    webhookLog }o--o| messages : "records (messageDocId)"
+    messages }o--o{ _storage : "big body (bodyTextFile, bodyHtmlFile)"
+    attachments }o--o| _storage : "copy (storageId)"
+
+    threads {
+        ThreadId threadId
+        string subject
+        number lastMessageAt
+        number messageCount
+        number unreadCount
+    }
+    messages {
+        MessageId messageId
+        ThreadId threadId
+        string direction
+        string folder
+        Email from
+        Email_array to
+        string subject
+        string bodyText
+        string bodyHtml
+        number sortAt
+        boolean isRead
+        number trashedAt
+        ResendEmailId resendEmailId
+        string deliveryStatus
+    }
+    attachments {
+        Id messageDocId
+        string fileName
+        string contentType
+        number size
+        string status
+        Id storageId
+    }
+    webhookLog {
+        SvixId svixId
+        string eventType
+        number receivedAt
+        string status
+        Id messageDocId
+        string errorCode
+    }
+```
+
+## Data flow
+
+```mermaid
+flowchart LR
+    R[Resend webhook] --> C[claimWebhookEvent]
+    C -->|svix-id is new| A[Action: fetch body, store big bodies in file storage]
+    C -->|svix-id seen| D[Stop: nothing happens twice]
+    A --> S[storeMessage]
+    S --> T[Find thread by In-Reply-To and References]
+    T --> M[(messages)]
+    T --> H[(threads)]
+    S --> X[(attachments, status pending)]
+    X --> Y[Action: copy attachment to file storage]
+    Y --> Z[setAttachmentStored]
+    M --> L[mail.listFolder]
+    H --> V[mail.getThread]
+    L --> U[Inbox list]
+    V --> W[Thread view]
+```
+
+## Indexes
+
+| Table         | Index                  | Fields                | Use                                            |
+| ------------- | ---------------------- | --------------------- | ---------------------------------------------- |
+| `threads`     | `by_thread_id`         | `threadId`            | Find a thread by its key.                      |
+| `threads`     | `by_last_message`      | `lastMessageAt`       | List threads, newest first.                    |
+| `messages`    | `by_message_id`        | `messageId`           | Find a parent for threading. Find a duplicate. |
+| `messages`    | `by_thread_sort`       | `threadId`, `sortAt`  | Thread view.                                   |
+| `messages`    | `by_folder_sort`       | `folder`, `sortAt`    | Inbox, sent, archive and trash lists.          |
+| `messages`    | `by_folder_trashed`    | `folder`, `trashedAt` | Trash cleanup after 30 days.                   |
+| `messages`    | `by_resend_email_id`   | `resendEmailId`       | Match a delivery event to a message.           |
+| `attachments` | `by_message`           | `messageDocId`        | List the attachments of a message.             |
+| `attachments` | `by_resend_attachment` | `resendAttachmentId`  | Make the copy of an attachment safe to repeat. |
+| `webhookLog`  | `by_svix_id`           | `svixId`              | Replay guard.                                  |
+| `webhookLog`  | `by_received`          | `receivedAt`          | Delete old rows.                               |
+
+## Limits
+
+All limits are in `convex/lib/mailLimits.ts`. The owner modules in `convex/writes/` enforce them. A write over a limit throws a `ConvexError` with a code and stores nothing.
+
+| Limit                       | Value               | Where it applies                                                               |
+| --------------------------- | ------------------- | ------------------------------------------------------------------------------ |
+| Inline body                 | 500,000 bytes       | `bodyText` plus `bodyHtml`. A larger body goes to file storage (`planBodies`). |
+| Subject                     | 998 characters      | `messages.subject`                                                             |
+| Snippet                     | 200 characters      | `messages.snippet`                                                             |
+| Display name                | 200 characters      | `messages.fromName`                                                            |
+| Recipients                  | 50 for each field   | `to`, `cc`, `bcc`                                                              |
+| References                  | 50                  | `messages.references` and the thread lookup                                    |
+| Attachments                 | 20 for each message | `attachments` rows of one message                                              |
+| Attachment size             | 20 MiB              | `attachments.size`                                                             |
+| File name, type, content id | 255 characters      | `attachments`                                                                  |
+| List page                   | 50 rows             | `mail.listFolder` (the server clamps the request)                              |
+| Thread view                 | 200 messages        | `mail.getThread`                                                               |
+| Webhook log retention       | 30 days             | `pruneOldWebhookLog` deletes at most 100 rows each run                         |
+| Trash retention             | 30 days             | Cleanup job (issue 11)                                                         |

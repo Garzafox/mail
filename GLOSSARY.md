@@ -17,7 +17,11 @@ This file holds the domain terms of the project. Use these terms in code, issues
 | Personal data inventory | The file `convex/lib/personalData.ts`. It classifies each schema field as personal data or not, with retention and erasure handling. | PII list, data map     |
 | Message                 | One email that the app received or sent. It belongs to one thread.                                                                   | Mail item, email       |
 | Thread                  | A group of messages that share a conversation. The `Message-ID` and `In-Reply-To` headers link them.                                 | Conversation           |
-| Mailbox                 | The one inbox of the allowed account. It holds all mail for the domain.                                                              | Folder, account        |
+| Attachment              | A file that came with a message. The app copies it to Convex file storage and keeps one row for it.                                  | Upload, file           |
+| Webhook log             | The table `webhookLog`. It holds one row for each Resend webhook event, keyed by `svix-id`, so a retry does nothing twice.           | Event log, audit log   |
+| Message-ID              | The `Message-ID` header of a message. The app stores it as the branded type `MessageId` and uses it to find the thread.              | Mail id                |
+| Folder                  | The place of a message in the mailbox: `inbox`, `sent`, `archive` or `trash`.                                                        | Label, box             |
+| Mailbox                 | The one inbox of the allowed account. It holds all mail for the domain.                                                              | Account                |
 | Ingest                  | The steps that take a received message from the Resend webhook into storage.                                                         | Import, sync           |
 | Allowed account         | The one Google account that may sign in. Its address comes from `ALLOWED_EMAIL`.                                                     | Admin, user            |
 | Ratchet                 | A check that lets a count go down and never up.                                                                                      | Budget                 |

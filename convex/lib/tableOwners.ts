@@ -4,6 +4,10 @@ export type OwnerPath = `writes/${string}.ts`
 
 export const TABLE_OWNERS = {
   greetings: 'writes/greetings.ts',
+  threads: 'writes/threads.ts',
+  messages: 'writes/messages.ts',
+  attachments: 'writes/attachments.ts',
+  webhookLog: 'writes/webhookLog.ts',
 } as const satisfies Record<TableNames, OwnerPath>
 
 export function ownerOf(table: TableNames): OwnerPath {

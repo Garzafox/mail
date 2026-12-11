@@ -26,6 +26,7 @@ Node 26 or later and pnpm 10 are required.
 | `GLOSSARY.md`                                 | Domain terms.                                                                            |
 | `DESIGN.md`, `PRODUCT.md`                     | Design tokens and product purpose.                                                       |
 | `docs/adr/`                                   | Decisions.                                                                               |
+| `docs/mail-data-model.md`                     | Mail tables, data flow, indexes and limits.                                              |
 | `docs/audits.md`, `docs/audit-task-prompt.md` | Weekly audit skill schedule and the scheduled-task prompt.                               |
 | `docs/runbooks/`                              | Rollback, ARCO and breach runbooks. The ARCO and breach runbooks are drafts for counsel. |
 | `.github/`                                    | Workflows, rulesets, Dependabot, CODEOWNERS, pull request template.                      |
