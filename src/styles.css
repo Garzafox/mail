@@ -7,6 +7,16 @@
   --color-accent: #0b57d0;
   --color-on-accent: #ffffff;
   --color-border: #71717a;
+  --color-selected: #dbe6fb;
+  --color-on-selected: #0a2a66;
+  --color-overlay: rgb(24 24 27 / 0.55);
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.25rem;
+  --radius-1: 0.25rem;
+  --radius-2: 0.5rem;
+  --focus-ring: 2px solid var(--color-accent);
+  --focus-offset: 2px;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 1rem;
@@ -23,6 +33,9 @@
     --color-accent: #8ab4f8;
     --color-on-accent: #111113;
     --color-border: #8b8b94;
+    --color-selected: #26334d;
+    --color-on-selected: #dbe6fb;
+    --color-overlay: rgb(0 0 0 / 0.65);
   }
 }
 
@@ -35,6 +48,7 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: system-ui, sans-serif;
+  font-size: var(--font-size-base);
   line-height: 1.5;
 }
 
@@ -42,6 +56,16 @@ main {
   max-width: 40rem;
   margin: 0 auto;
   padding: var(--space-4) var(--space-3);
+}
+
+[data-react-aria-pressable] {
+  touch-action: pan-x pan-y pinch-zoom;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 a {
