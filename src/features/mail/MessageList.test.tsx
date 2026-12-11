@@ -95,6 +95,18 @@ describe('MessageList items', () => {
     expect(second).not.toHaveTextContent('Unread.')
   })
 
+  it('shows the delivery status of a sent message in text', () => {
+    show(
+      ready([
+        item('a', { direction: 'outbound', to: ['x@example.test'], deliveryStatus: 'bounced' }),
+        item('b', { deliveryStatus: 'delivered' }),
+      ]),
+    )
+    expect(screen.getByText('Bounced')).toHaveAttribute('data-tone', 'bad')
+    expect(screen.queryByText('Delivered')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('option')[0]).toHaveAccessibleName(/Bounced$/)
+  })
+
   it('shows the recipient for a sent message', () => {
     show(ready([item('a', { direction: 'outbound', to: ['x@example.test'] })]))
     expect(screen.getByText('To x@example.test')).toBeInTheDocument()

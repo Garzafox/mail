@@ -36,10 +36,31 @@ describe('parseWebhookEvent', () => {
   })
 
   it('returns other event types without reading data', () => {
-    expect(parseWebhookEvent({ type: 'email.sent', data: {} })).toEqual({
+    expect(parseWebhookEvent({ type: 'email.delivery_delayed', data: {} })).toEqual({
       kind: 'other',
-      type: 'email.sent',
+      type: 'email.delivery_delayed',
     })
+  })
+
+  it('reads a delivery event with the message tag as a list or as a record', () => {
+    for (const tags of [[{ name: 'message', value: 'doc1' }], { message: 'doc1' }]) {
+      expect(
+        parseWebhookEvent({ type: 'email.delivered', data: { email_id: 'em_1', tags } }),
+      ).toEqual({ kind: 'delivery', type: 'email.delivered', emailId: 'em_1', messageTag: 'doc1' })
+    }
+  })
+
+  it('reads a delivery event without a usable message tag', () => {
+    for (const tags of [undefined, 'text', { message: 7 }, { message: 'x'.repeat(65) }, []]) {
+      expect(
+        parseWebhookEvent({ type: 'email.bounced', data: { email_id: 'em_1', tags } }),
+      ).toEqual({ kind: 'delivery', type: 'email.bounced', emailId: 'em_1' })
+    }
+  })
+
+  it('refuses a delivery event without a valid email id', () => {
+    expect(parseWebhookEvent({ type: 'email.sent', data: {} })).toBeNull()
+    expect(parseWebhookEvent({ type: 'email.sent', data: { email_id: '' } })).toBeNull()
   })
 
   it.each([

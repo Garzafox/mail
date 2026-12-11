@@ -30,6 +30,7 @@ function useList(folder: Folder): ListState {
       sortAt: m.sortAt,
       isRead: m.isRead,
       attachmentCount: m.attachmentCount,
+      ...(m.deliveryStatus === undefined ? {} : { deliveryStatus: m.deliveryStatus }),
     })),
     canLoadMore: status === 'CanLoadMore',
     loadingMore: status === 'LoadingMore',

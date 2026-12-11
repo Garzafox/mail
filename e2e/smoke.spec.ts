@@ -15,6 +15,14 @@ test('the server sends a signed-out visitor to the sign-in page', async ({ reque
   expect(response.headers()['location']).toMatch(/\/sign-in$/)
 })
 
+test('the server sends a signed-out visitor from compose to the sign-in page', async ({
+  request,
+}) => {
+  const response = await request.get('/compose?reply=abc&mode=replyAll', { maxRedirects: 0 })
+  expect(response.status()).toBe(307)
+  expect(response.headers()['location']).toMatch(/\/sign-in$/)
+})
+
 test('a refused sign-in shows a generic message', async ({ page }) => {
   await page.goto('/sign-in?error=access_denied')
   await expect(page.getByRole('alert')).toHaveText(

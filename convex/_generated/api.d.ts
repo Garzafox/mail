@@ -12,6 +12,8 @@ import type * as attachmentFiles from "../attachmentFiles.js";
 import type * as auth from "../auth.js";
 import type * as authRateLimit from "../authRateLimit.js";
 import type * as crons from "../crons.js";
+import type * as compose from "../compose.js";
+import type * as delivery from "../delivery.js";
 import type * as hello from "../hello.js";
 import type * as http from "../http.js";
 import type * as inbound from "../inbound.js";
@@ -35,6 +37,8 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   authRateLimit: typeof authRateLimit;
   crons: typeof crons;
+  compose: typeof compose;
+  delivery: typeof delivery;
   hello: typeof hello;
   http: typeof http;
   inbound: typeof inbound;
