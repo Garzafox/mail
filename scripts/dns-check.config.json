@@ -1,0 +1,8 @@
+{
+  "domain": "gggfox.com",
+  "mailHost": "mail.gggfox.com",
+  "dkimSelector": "resend",
+  "spfInclude": null,
+  "mxHost": null,
+  "mailIp": "2.24.208.169"
+}

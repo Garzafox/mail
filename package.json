@@ -23,6 +23,7 @@
     "table-owners": "node scripts/table-owner-scan-cli.ts",
     "boundaries": "node scripts/boundary-scan-cli.ts",
     "check": "pnpm run lint && pnpm run typecheck && pnpm run table-owners && pnpm run boundaries && pnpm run test:coverage",
+    "dns:check": "node scripts/dns-check-cli.ts",
     "asvs:counts": "node scripts/asvs-counts-cli.ts",
     "perf:lighthouse": "pnpm dlx @lhci/cli@0.15.1 autorun --config=scripts/perf/lighthouserc.json",
     "pr:evidence": "node scripts/pr-evidence-cli.ts",
