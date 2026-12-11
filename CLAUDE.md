@@ -39,6 +39,33 @@ This repository is the mail app for mail.gggfox.com. It is a single-user web app
 5. The app has one production environment. See `docs/adr/0022-one-production-environment.md`.
 6. Never log an address, a subject or a message body.
 
+## Agent merges
+
+An agent may squash-merge its own pull request when all these conditions are true:
+
+1. All checks are green. Do not merge while a check runs or fails.
+2. The pull request closes its issue (`Closes #<n>`).
+3. Each `AI review` finding and each review comment has a fix or a reply.
+4. No changed file is an owner path.
+5. The pull request has no `owner-merge` label.
+
+Run `gh pr merge <number> --squash --delete-branch`. Do not use `--admin`. Do not use a merge queue.
+
+The `AI review` check does not run until the owner sets the repo secret `CLAUDE_CODE_OAUTH_TOKEN`. Until then the check shows a warning and no review comment appears. Rule 3 then applies to human review comments only.
+
+These paths are owner paths. `.github/CODEOWNERS` lists them. A pull request that changes one gets the `owner-merge` label. Do not merge it. The owner merges it.
+
+| Change                      | Paths                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| CI, rulesets and dependabot | `.github/workflows/`, `.github/actions/`, `.github/rulesets/`, `.github/CODEOWNERS`, `.github/dependabot.yml` |
+| Agent rules and standards   | `CLAUDE.md`, `STANDARDS.md`                                                                                   |
+| Lint, type and test config  | `eslint.config.js`, `eslint-rules/`, `tooling/lint-canaries/`, `tsconfig.json`, `vitest.config.ts`            |
+| Agent tooling               | `.claude/hooks/`, `.claude/settings.json`                                                                     |
+| Schema, auth guards, server | `convex/schema.ts`, `convex/lib/functions.ts`, `convex/lib/publicAllowlist.ts`, `server/`                     |
+| Runbooks and secrets        | `docs/runbooks/`, `.sops.yaml`, `secrets/`, `docs/secrets.md`                                                 |
+
+The full agent brief and the loop limits are in `docs/inner-loop.md` of `Garzafox/project-template`.
+
 ## Convex plan
 
 Projects made from this template use the Convex Professional (Pro) plan. Do not ask the owner which plan is in use.
