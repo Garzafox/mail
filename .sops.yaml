@@ -1,0 +1,16 @@
+keys:
+  - &owner PLACEHOLDER_AGE_KEY_OWNER_MACHINE_SEE_ISSUE_17
+  - &offline PLACEHOLDER_AGE_KEY_OFFLINE_COPY_SEE_ISSUE_17
+  - &ci_prod PLACEHOLDER_AGE_KEY_CI_PRODUCTION_SEE_ISSUE_17
+
+creation_rules:
+  - path_regex: ^secrets/prod\.enc\.yaml$
+    age:
+      - *owner
+      - *offline
+      - *ci_prod
+  - path_regex: ^secrets/prod\.ci\.enc\.yaml$
+    age:
+      - *owner
+      - *offline
+      - *ci_prod
