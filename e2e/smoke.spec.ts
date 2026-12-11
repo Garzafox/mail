@@ -14,6 +14,13 @@ test('the page runs with no Content Security Policy violation', async ({ page })
     if (message.type() === 'error') problems.push(message.text())
   })
   page.on('pageerror', (error) => problems.push(error.message))
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      console.error(
+        `CSP ${event.violatedDirective} blocked ${event.blockedURI} at ${event.sourceFile}`,
+      )
+    })
+  })
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Backend greeting' })).toBeVisible()
   await page.waitForLoadState('networkidle')

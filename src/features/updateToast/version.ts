@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '../../global/zod.ts'
 
 const healthSchema = z.object({ sha: z.string() })
 

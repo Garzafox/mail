@@ -17,6 +17,7 @@ export const CANARIES: Readonly<Record<string, readonly string[]>> = {
   'date-type.ts': ['no-restricted-syntax'],
   'env-process.ts': ['no-restricted-syntax'],
   'env-import-meta.ts': ['no-restricted-syntax'],
+  'zod-import.ts': ['no-restricted-imports'],
   'global/imports-feature.ts': ['boundaries/dependencies'],
   'features/demo/imports-route.ts': ['boundaries/dependencies'],
   'features/demo/imports-feature.ts': ['boundaries/dependencies'],
