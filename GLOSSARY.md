@@ -35,6 +35,9 @@ This file holds the domain terms of the project. Use these terms in code, issues
 | Pinned sub              | The Google `sub` of the first accepted sign-in. Each later sign-in must show the same `sub`.                                         | Saved ID               |
 | Session                 | The Better Auth record of one sign-in. A `__Host-` cookie carries it. It lasts 7 days and renews on use.                             | Login, token           |
 | Guarded route           | A route under the `_authed` layout. It sends a visitor without a session to `/sign-in`.                                              | Private page           |
+| Staging                 | The second environment at `staging.mail.gggfox.com`. Each push to `main` deploys there after CI. It has its own Convex deployment.   | Test server, preprod   |
+| Promote                 | Deploy a commit of `main` to an environment with `promote-staging.yml` or `promote-production.yml`. No branch moves.                 | Ship, push to prod     |
+| Health gate             | The script `.github/scripts/health-gate.sh`. It waits until `/healthz` reports the new commit, then checks the CSP.                  | Smoke check            |
 
 ## Rules
 

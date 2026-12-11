@@ -30,7 +30,7 @@ One file holds one decision. Name it `NNNN-short-title.md`. Copy `0000-template.
 | 0018 | Owner path check                                      |
 | 0019 | Lighthouse budget and pull request comment            |
 | 0021 | Personal data inventory with a coverage test          |
-| 0022 | One production environment                            |
+| 0022 | One production environment (superseded in part, 0032) |
 | 0023 | TanStack Start on Nitro with a nonce CSP              |
 | 0024 | Jitless Zod in the browser                            |
 | 0025 | SOPS with placeholder recipients                      |
@@ -40,3 +40,4 @@ One file holds one decision. Name it `NNNN-short-title.md`. Copy `0000-template.
 | 0029 | Resend inbound webhook: verify, claim, fetch, copy    |
 | 0030 | Mail view: safe HTML, attachment download, trash      |
 | 0031 | Off-site backup of Convex                             |
+| 0032 | Staging and production deploy                         |
