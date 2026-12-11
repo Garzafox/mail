@@ -1,6 +1,7 @@
 import { useMutation, usePaginatedQuery, useQuery } from 'convex/react'
 import { api } from '../../../convex/_generated/api'
-import { threadIdOf, type ThreadId } from '../../../convex/lib/brand'
+import type { ThreadId } from '../../../convex/lib/brand'
+import { threadIdOf } from '../../../convex/lib/threadId'
 import { MAIL_LIMITS } from '../../../convex/lib/mailLimits'
 import { clientEnv } from '../../global/env.ts'
 import { useTokenGetter } from './authToken.ts'
