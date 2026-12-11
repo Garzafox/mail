@@ -97,6 +97,7 @@ describe('docs/asvs.md', () => {
       'V0.0.6: to fill in project mode',
     ])
     expect(modeOf('Fill mode: project')).toBe('project')
-    expect(modeOf(map)).toBe('template')
+    expect(modeOf('Fill mode: template')).toBe('template')
+    expect(modeOf(map)).toBe('project')
   })
 })

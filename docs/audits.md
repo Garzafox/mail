@@ -63,3 +63,44 @@ A skill that is not installed in the environment of the task is skipped. The run
 4. The run does not duplicate an open issue or an open pull request. It comments on the existing one.
 5. Issues from the architecture skills get the `question` label and the note "The grilling step was skipped (scheduled run); grill with the owner before building."
 6. The run updates the `<pinned audit issue>`: the "Last run", "Report" and "Issues" cells, one History row for each skill, and the trend chart.
+
+## Fix times for vulnerable components
+
+Dependabot opens the updates (`.github/dependabot.yml`). The owner or an agent merges them in these times.
+
+| Severity | Fix time                   |
+| -------- | -------------------------- |
+| Critical | 2 days                     |
+| High     | 7 days                     |
+| Medium   | 30 days                    |
+| Low      | The next scheduled upgrade |
+
+If no fixed version exists, record the risk in an issue and add a compensating control.
+
+## Threat audit
+
+Run the threat audit before each release that adds an endpoint, an HTTP route, an auth route or an external service. Run it also after a breach. The run is read-only. It follows the run rules above.
+
+Give this prompt to the agent. Replace `<change>` with the pull request or the list of changed files.
+
+```text
+Audit the threats of <change> in the mail app. Work read-only.
+
+1. List each entry point that the change adds or touches: server functions, Convex functions, HTTP routes, webhooks and external calls. Compare the list with the Endpoints table in docs/asvs.md.
+2. For each entry point, answer these questions. Cite a file and a test for each answer.
+   1. Who may call it? Does it check the allowed account on the server?
+   2. What does it accept? Is each input validated, with a limit?
+   3. Can a request from another origin change state?
+   4. Can a caller replay it, flood it or make it send mail?
+   5. What does it write to a log? Does a log line hold an address, a subject or a body?
+3. Check the mail threats:
+   1. Hostile mail HTML: script, remote image, tracking pixel, form, meta refresh.
+   2. A forged webhook, an old webhook and a duplicate webhook.
+   3. An attachment that the browser could run.
+   4. A reply that goes to the wrong address or splits the thread.
+   5. Use of the allowed account by another Google identity.
+4. Check the secrets: no secret in code, logs, fixtures or CI output; no new secret without a row in docs/secrets.md.
+5. Check that docs/asvs.md is true. Report each row that the change makes false.
+6. For each finding, give the severity, the evidence and the smallest fix. Write "no finding worth doing" when you find none.
+7. Open one agent-scoped issue for each real finding. Add a Mermaid diagram or a table. Label it found-by:threat-audit.
+```
