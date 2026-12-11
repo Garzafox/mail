@@ -16,6 +16,11 @@ export const FLAGS = {
     defaultValue: false,
     killSwitch: true,
   },
+  'mail.purge_trash': {
+    description: 'Delete trashed messages that are older than 30 days.',
+    defaultValue: true,
+    killSwitch: true,
+  },
 } as const satisfies Record<string, FlagDefinition>
 
 export type FlagName = keyof typeof FLAGS

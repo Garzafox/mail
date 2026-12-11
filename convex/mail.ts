@@ -1,7 +1,13 @@
 import { paginationOptsValidator } from 'convex/server'
-import { allowedQuery } from './lib/functions'
+import { allowedMutation, allowedQuery } from './lib/functions'
+import { withWideEvent } from './lib/wideEvent'
+import { nowMs } from './lib/time'
+import { nextPlacement, type FolderAction } from './rules/folders'
+import { markRead, placeMessage, threadMessages } from './writes/messages'
+import { adjustUnread } from './writes/threads'
 import { vThreadId } from './lib/brand'
 import { clampPage, MAIL_LIMITS } from './lib/mailLimits'
+import type { Doc } from './_generated/dataModel'
 import { vFolder } from './schema'
 
 export const listFolder = allowedQuery({
@@ -39,9 +45,70 @@ export const getThread = allowedQuery({
           .take(MAIL_LIMITS.attachmentsPerMessage),
       ),
     )
+    const bodies = await Promise.all(
+      messages.map(async (message) => ({
+        textUrl: message.bodyTextFile ? await ctx.storage.getUrl(message.bodyTextFile) : null,
+        htmlUrl: message.bodyHtmlFile ? await ctx.storage.getUrl(message.bodyHtmlFile) : null,
+      })),
+    )
     return {
       thread,
-      messages: messages.map((message, i) => ({ message, attachments: attachments[i] ?? [] })),
+      messages: messages.map((message, i) => ({
+        message,
+        attachments: (attachments[i] ?? []).map(({ storageId: _storage, ...row }) => row),
+        bodyTextUrl: bodies[i]?.textUrl ?? null,
+        bodyHtmlUrl: bodies[i]?.htmlUrl ?? null,
+      })),
     }
   },
 })
+
+export const markThreadRead = allowedMutation({
+  args: { threadId: vThreadId },
+  handler: (ctx, args) =>
+    withWideEvent({ kind: 'mutation', name: 'mail:markThreadRead' }, async (event) => {
+      let flipped = 0
+      for (const message of await threadMessages(ctx, args.threadId)) {
+        if (await markRead(ctx, message)) flipped += 1
+      }
+      if (flipped > 0) await adjustUnread(ctx, args.threadId, -flipped)
+      event.add({ flipped })
+      return flipped
+    }),
+})
+
+async function moveThread(
+  ctx: Parameters<typeof threadMessages>[0],
+  threadId: Parameters<typeof threadMessages>[1],
+  action: FolderAction,
+  folder: Doc<'messages'>['folder'],
+): Promise<number> {
+  const now = nowMs()
+  let moved = 0
+  for (const message of await threadMessages(ctx, threadId)) {
+    if (message.folder !== folder) continue
+    const placement = nextPlacement(action, message, now)
+    if (placement === null) continue
+    await placeMessage(ctx, message, placement)
+    moved += 1
+  }
+  return moved
+}
+
+const moveArgs = { threadId: vThreadId, from: vFolder }
+
+function mover(action: FolderAction) {
+  return (
+    ctx: Parameters<typeof threadMessages>[0],
+    args: { threadId: Parameters<typeof threadMessages>[1]; from: Doc<'messages'>['folder'] },
+  ) =>
+    withWideEvent({ kind: 'mutation', name: `mail:${action}Thread` }, async (event) => {
+      const moved = await moveThread(ctx, args.threadId, action, args.from)
+      event.add({ moved, from: args.from })
+      return moved
+    })
+}
+
+export const archiveThread = allowedMutation({ args: moveArgs, handler: mover('archive') })
+export const trashThread = allowedMutation({ args: moveArgs, handler: mover('trash') })
+export const restoreThread = allowedMutation({ args: moveArgs, handler: mover('restore') })

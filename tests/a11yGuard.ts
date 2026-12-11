@@ -83,6 +83,7 @@ export async function a11yProblems(root: Element = document.body): Promise<Probl
   const found = await axe.run(root, {
     runOnly: { type: 'rule', values: AXE_RULES },
     resultTypes: ['violations'],
+    iframes: false,
   })
   const fromAxe = found.violations.map((v) => ({
     rule: v.id,

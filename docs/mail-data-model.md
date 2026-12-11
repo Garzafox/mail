@@ -93,25 +93,22 @@ flowchart LR
 
 All limits are in `convex/lib/mailLimits.ts`. The owner modules in `convex/writes/` enforce them. A write over a limit throws a `ConvexError` with a code and stores nothing.
 
-| Limit                       | Value               | Where it applies                                                               |
-| --------------------------- | ------------------- | ------------------------------------------------------------------------------ |
-| Inline body                 | 500,000 bytes       | `bodyText` plus `bodyHtml`. A larger body goes to file storage (`planBodies`). |
-| Subject                     | 998 characters      | `messages.subject`                                                             |
-| Snippet                     | 200 characters      | `messages.snippet`                                                             |
-| Display name                | 200 characters      | `messages.fromName`                                                            |
-| Recipients                  | 50 for each field   | `to`, `cc`, `bcc`                                                              |
-| References                  | 50                  | `messages.references` and the thread lookup                                    |
-| Attachments                 | 20 for each message | `attachments` rows of one message                                              |
-| Attachment size             | 20 MiB              | `attachments.size`                                                             |
-| File name, type, content id | 255 characters      | `attachments`                                                                  |
-| List page                   | 50 rows             | `mail.listFolder` (the server clamps the request)                              |
-| Thread view                 | 200 messages        | `mail.getThread`                                                               |
-| Webhook log retention       | 30 days             | `pruneOldWebhookLog` deletes at most 100 rows each run                         |
-| Trash retention             | 30 days             | Cleanup job (issue 11)                                                         |
-| Webhook body                | 256 KiB             | `POST /resend/webhook` answers 413                                             |
-| Signature time window       | 5 minutes           | `svix-timestamp`, in each direction                                            |
-| Webhook claims              | 120 each minute     | `claimWebhookEvent` answers `rate_limited`, the route answers 429              |
-| Attachment copy runs        | 5                   | `copyAttachments`, after 1, 2, 4 and 8 minutes                                 |
-| Reconcile page              | 100 mails each day  | `reconcileReceived`                                                            |
+| Limit                       | Value               | Where it applies                                                                              |
+| --------------------------- | ------------------- | --------------------------------------------------------------------------------------------- |
+| Inline body                 | 500,000 bytes       | `bodyText` plus `bodyHtml`. A larger body goes to file storage (`planBodies`).                |
+| Subject                     | 998 characters      | `messages.subject`                                                                            |
+| Snippet                     | 200 characters      | `messages.snippet`                                                                            |
+| Display name                | 200 characters      | `messages.fromName`                                                                           |
+| Recipients                  | 50 for each field   | `to`, `cc`, `bcc`                                                                             |
+| References                  | 50                  | `messages.references` and the thread lookup                                                   |
+| Attachments                 | 20 for each message | `attachments` rows of one message                                                             |
+| Attachment size             | 20 MiB              | `attachments.size`                                                                            |
+| File name, type, content id | 255 characters      | `attachments`                                                                                 |
+| List page                   | 50 rows             | `mail.listFolder` (the server clamps the request)                                             |
+| Thread view                 | 200 messages        | `mail.getThread`                                                                              |
+| Webhook log retention       | 30 days             | `pruneOldWebhookLog` deletes at most 100 rows each run                                        |
+| Trash retention             | 30 days             | `mailCleanup:purgeTrash` runs each day at 07:00 UTC and deletes at most 100 messages each run |
 
 ADR 0029 records the webhook flow and the Resend facts behind these limits.
+
+ADR 0030 records the mail view, the download route and the trash cleanup.

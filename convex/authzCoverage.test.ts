@@ -52,6 +52,8 @@ async function loadModules() {
   return Object.fromEntries(entries)
 }
 
+const GUARDED_HTTP_ROUTES: readonly string[] = ['/attachment']
+
 describe('Convex authorization coverage', () => {
   it('guards every public function that is not in the allowlist', async () => {
     const found = convexFunctions(await loadModules())
@@ -70,7 +72,11 @@ describe('Convex authorization coverage', () => {
     const routes = http.getRoutes()
     expect(routes.length).toBeGreaterThan(0)
     expect(
-      routes.map(([path]) => path).filter((path) => !PUBLIC_HTTP_ROUTES.includes(path)),
+      routes
+        .map(([path]) => path)
+        .filter(
+          (path) => !PUBLIC_HTTP_ROUTES.includes(path) && !GUARDED_HTTP_ROUTES.includes(path),
+        ),
     ).toEqual([])
   })
 

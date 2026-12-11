@@ -9,5 +9,6 @@ crons.daily(
   internal.inbound.reconcileReceived,
 )
 crons.daily('prune webhook log', { hourUTC: 6, minuteUTC: 45 }, internal.ingest.pruneOldWebhookLog)
+crons.daily('empty old trash', { hourUTC: 7, minuteUTC: 0 }, internal.mailCleanup.purgeTrash)
 
 export default crons

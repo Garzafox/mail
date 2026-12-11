@@ -1,6 +1,9 @@
 import type { Infer } from 'convex/values'
 import { brandedString } from 'convex-helpers/validators'
 import { z } from 'zod'
+import { threadIdOf } from './threadId'
+
+export { threadIdOf }
 
 export const vEmail = brandedString('Email')
 export const vUserSubject = brandedString('UserSubject')
@@ -33,7 +36,6 @@ const MessageKeySchema = z
   .transform((value) => value.replace(/^<|>$/g, ''))
   .pipe(z.string().min(1).max(MESSAGE_ID_MAX).regex(NO_SPACE_OR_ANGLE))
 const MessageIdSchema = MessageKeySchema.pipe(z.custom<MessageId>())
-const ThreadIdSchema = MessageKeySchema.pipe(z.custom<ThreadId>())
 const SvixIdSchema = z
   .string()
   .min(1)
@@ -67,11 +69,6 @@ export function messageIdOf(value: unknown): MessageId | null {
   return parsed.success ? parsed.data : null
 }
 
-export function threadIdOf(value: unknown): ThreadId | null {
-  const parsed = ThreadIdSchema.safeParse(value)
-  return parsed.success ? parsed.data : null
-}
-
 export function svixIdOf(value: unknown): SvixId | null {
   const parsed = SvixIdSchema.safeParse(value)
   return parsed.success ? parsed.data : null
@@ -83,5 +80,7 @@ export function resendEmailIdOf(value: unknown): ResendEmailId | null {
 }
 
 export function threadIdOfMessage(messageId: MessageId): ThreadId {
-  return ThreadIdSchema.parse(messageId)
+  const threadId = threadIdOf(messageId)
+  if (threadId === null) throw new Error('Invalid message id')
+  return threadId
 }

@@ -54,9 +54,15 @@ describe('app router', () => {
     expect(screen.getByRole('alert').textContent).not.toContain('access_denied')
   })
 
-  it('keeps the spike page public', async () => {
-    renderAt('/spike')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Widget spike' })).toBeVisible()
+  it('keeps the sample mail pages public', async () => {
+    renderAt('/sample/mail/inbox')
+    expect(await screen.findByRole('listbox', { name: 'Inbox messages' })).toBeVisible()
+  })
+
+  it('sends a signed-out visitor from the mail pages to the sign-in page', async () => {
+    const router = renderAt('/mail/inbox')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in to Mail' })).toBeVisible()
+    expect(router.state.location.pathname).toBe('/sign-in')
   })
 
   it('creates a router without a nonce', () => {

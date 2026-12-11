@@ -41,3 +41,18 @@ export async function recordAttachmentResult(
     await ctx.db.patch(id, { status: 'failed' })
   }
 }
+
+export async function deleteAttachmentsOf(
+  ctx: MutationCtx,
+  messageDocId: Id<'messages'>,
+): Promise<number> {
+  const rows = await ctx.db
+    .query('attachments')
+    .withIndex('by_message', (q) => q.eq('messageDocId', messageDocId))
+    .take(MAIL_LIMITS.attachmentsPerMessage)
+  for (const row of rows) {
+    if (row.storageId !== undefined) await ctx.storage.delete(row.storageId)
+    await ctx.db.delete(row._id)
+  }
+  return rows.length
+}

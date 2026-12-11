@@ -1,6 +1,10 @@
 export const AUTHED_LAYOUT = '/_authed'
 
-export const PUBLIC_ROUTES: readonly string[] = ['/sign-in', '/spike', '/api/auth/$']
+export const PUBLIC_ROUTES: readonly string[] = [
+  '/sign-in',
+  '/api/auth/$',
+  '/sample/mail/$folder/{-$threadId}',
+]
 
 export const PUBLIC_SERVER_FUNCTIONS: readonly string[] = ['getAuthToken']
 

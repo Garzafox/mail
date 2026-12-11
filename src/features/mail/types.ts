@@ -1,0 +1,93 @@
+export const FOLDERS = ['inbox', 'sent', 'archive', 'trash'] as const
+
+export type Folder = (typeof FOLDERS)[number]
+
+export const FOLDER_LABELS: Readonly<Record<Folder, string>> = {
+  inbox: 'Inbox',
+  sent: 'Sent',
+  archive: 'Archive',
+  trash: 'Trash',
+}
+
+export function folderOf(value: string): Folder | null {
+  return FOLDERS.find((folder) => folder === value) ?? null
+}
+
+export type MessageSummary = Readonly<{
+  key: string
+  threadId: string
+  direction: 'inbound' | 'outbound'
+  from: string
+  fromName: string | undefined
+  to: readonly string[]
+  subject: string
+  snippet: string
+  sortAt: number
+  isRead: boolean
+  attachmentCount: number
+}>
+
+export type ListState =
+  | Readonly<{ status: 'loading' }>
+  | Readonly<{
+      status: 'ready'
+      items: readonly MessageSummary[]
+      canLoadMore: boolean
+      loadingMore: boolean
+      loadMore: () => void
+    }>
+
+export type AttachmentView = Readonly<{
+  id: string
+  fileName: string
+  contentType: string
+  size: number
+  status: 'pending' | 'stored' | 'failed'
+}>
+
+export type MessageBody = Readonly<{
+  text: string | undefined
+  html: string | undefined
+  textUrl: string | null
+  htmlUrl: string | null
+}>
+
+export type MessageView = Readonly<{
+  key: string
+  direction: 'inbound' | 'outbound'
+  folder: Folder
+  from: string
+  fromName: string | undefined
+  to: readonly string[]
+  cc: readonly string[]
+  subject: string
+  sortAt: number
+  isRead: boolean
+  body: MessageBody
+  attachments: readonly AttachmentView[]
+}>
+
+export type ThreadState =
+  | Readonly<{ status: 'loading' }>
+  | Readonly<{ status: 'missing' }>
+  | Readonly<{
+      status: 'ready'
+      subject: string
+      unreadCount: number
+      messages: readonly MessageView[]
+    }>
+
+export type MailActions = Readonly<{
+  markThreadRead: (threadId: string) => Promise<void>
+  archive: (threadId: string, from: Folder) => Promise<void>
+  trash: (threadId: string, from: Folder) => Promise<void>
+  restore: (threadId: string, from: Folder) => Promise<void>
+  download: (attachment: AttachmentView) => Promise<void>
+}>
+
+export type MailSource = Readonly<{
+  isSample: boolean
+  useList: (folder: Folder) => ListState
+  useThread: (threadId: string) => ThreadState
+  useActions: () => MailActions
+}>

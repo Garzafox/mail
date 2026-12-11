@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { FRAME_CSS, FRAME_CSS_HASH } from './mailFrame.ts'
 import { applySecurity, buildCsp, convexHost, generateNonce } from './security.ts'
 
 const NONCE = 'dGVzdC1ub25jZS0xMjM0'
@@ -25,7 +26,8 @@ describe('buildCsp', () => {
     const csp = buildCsp(undefined, NONCE)
     expect(csp).toContain("default-src 'self'")
     expect(csp).toContain(`script-src 'self' 'nonce-${NONCE}'`)
-    expect(csp).toContain("style-src 'self';")
+    expect(csp).toMatch(/style-src 'self' 'sha256-[A-Za-z0-9+/]{43}=';/)
+    expect(csp).toContain("img-src 'self' data: https:;")
     expect(csp).toContain("frame-ancestors 'none'")
     expect(csp).toContain("object-src 'none'")
     expect(csp).toContain("base-uri 'self'")
@@ -39,8 +41,21 @@ describe('buildCsp', () => {
     expect(csp).toContain("connect-src 'self' https://a.convex.cloud wss://a.convex.cloud;")
   })
 
+  it('adds the Convex site host for attachment downloads', () => {
+    const csp = buildCsp('https://a.convex.cloud', NONCE, 'https://a.convex.site')
+    expect(csp).toContain('wss://a.convex.cloud https://a.convex.site;')
+  })
+
   it('ignores a Convex URL that is not https', () => {
     expect(buildCsp('http://a.convex.cloud', NONCE)).toContain("connect-src 'self';")
+  })
+})
+
+describe('the frame stylesheet hash', () => {
+  it('matches the stylesheet that the message frame inlines', async () => {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(FRAME_CSS))
+    const hash = btoa(String.fromCharCode(...new Uint8Array(digest)))
+    expect(FRAME_CSS_HASH).toBe(`sha256-${hash}`)
   })
 })
 
