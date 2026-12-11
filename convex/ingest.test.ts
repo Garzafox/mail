@@ -2,7 +2,9 @@ import { convexTest } from 'convex-test'
 import { describe, expect, it } from 'vitest'
 import { internal } from './_generated/api'
 import { inbound, msgId, svix } from './mailFixtures'
+import { resendEmailIdOf } from './lib/brand'
 import { MAIL_LIMITS } from './lib/mailLimits'
+import { MINUTE_MS, nowMs } from './lib/time'
 import schema from './schema'
 
 const modules = import.meta.glob('./**/*.ts')
@@ -171,7 +173,7 @@ describe('ingest webhook log', () => {
       eventType: 'email.received',
     })
     expect(first.claimed).toBe(true)
-    expect(second).toEqual({ claimed: false })
+    expect(second).toEqual({ claimed: false, reason: 'duplicate' })
     expect(await t.run((ctx) => ctx.db.query('webhookLog').collect())).toHaveLength(1)
   })
 
@@ -242,5 +244,73 @@ describe('ingest webhook log', () => {
     expect(await t.mutation(internal.ingest.pruneOldWebhookLog, {})).toBe(1)
     const left = await t.run((ctx) => ctx.db.query('webhookLog').collect())
     expect(left.map((r) => r.svixId)).toEqual(['new'])
+  })
+})
+
+describe('ingest webhook rate limit', () => {
+  async function fillLog(t: ReturnType<typeof convexTest>, count: number, receivedAt: number) {
+    await t.run(async (ctx) => {
+      for (let index = 0; index < count; index += 1) {
+        await ctx.db.insert('webhookLog', {
+          svixId: svix(`old_${receivedAt}_${index}`),
+          eventType: 'email.received',
+          receivedAt,
+          status: 'processed',
+        })
+      }
+    })
+  }
+
+  it('refuses a claim when the last minute holds the limit', async () => {
+    const t = convexTest(schema, modules)
+    await fillLog(t, MAIL_LIMITS.webhookClaimsPerMinute, nowMs())
+    const claim = await t.mutation(internal.ingest.claimWebhookEvent, {
+      svixId: svix('msg_new'),
+      eventType: 'email.received',
+    })
+    expect(claim).toEqual({ claimed: false, reason: 'rate_limited' })
+  })
+
+  it('counts only the last minute', async () => {
+    const t = convexTest(schema, modules)
+    await fillLog(t, MAIL_LIMITS.webhookClaimsPerMinute, nowMs() - 2 * MINUTE_MS)
+    await fillLog(t, MAIL_LIMITS.webhookClaimsPerMinute - 1, nowMs())
+    const claim = await t.mutation(internal.ingest.claimWebhookEvent, {
+      svixId: svix('msg_new'),
+      eventType: 'email.received',
+    })
+    expect(claim.claimed).toBe(true)
+  })
+})
+
+describe('ingest reads for the copy and reconcile jobs', () => {
+  it('lists only pending attachments of a message', async () => {
+    const t = convexTest(schema, modules)
+    const stored = await t.mutation(
+      internal.ingest.storeMessage,
+      inbound('a', {
+        attachments: [
+          { fileName: 'a', contentType: 'text/plain', size: 1, resendAttachmentId: 'att_a' },
+          { fileName: 'b', contentType: 'text/plain', size: 1 },
+        ],
+      }),
+    )
+    const [first] = stored.attachmentIds
+    if (first === undefined) throw new Error('attachment expected')
+    await t.mutation(internal.ingest.setAttachmentStored, { id: first })
+    const pending = await t.query(internal.ingest.pendingAttachments, {
+      messageDocId: stored.messageDocId,
+    })
+    expect(pending).toHaveLength(1)
+    expect(pending[0]?.resendAttachmentId).toBeUndefined()
+  })
+
+  it('returns the Resend ids that no message has', async () => {
+    const t = convexTest(schema, modules)
+    const known = resendEmailIdOf('em_known')
+    const other = resendEmailIdOf('em_other')
+    if (known === null || other === null) throw new Error('bad id')
+    await t.mutation(internal.ingest.storeMessage, inbound('a', { resendEmailId: known }))
+    expect(await t.query(internal.ingest.unknownEmailIds, { ids: [known, other] })).toEqual([other])
   })
 })

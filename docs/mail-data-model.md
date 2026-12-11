@@ -83,11 +83,11 @@ flowchart LR
 | `messages`    | `by_thread_sort`       | `threadId`, `sortAt`  | Thread view.                                   |
 | `messages`    | `by_folder_sort`       | `folder`, `sortAt`    | Inbox, sent, archive and trash lists.          |
 | `messages`    | `by_folder_trashed`    | `folder`, `trashedAt` | Trash cleanup after 30 days.                   |
-| `messages`    | `by_resend_email_id`   | `resendEmailId`       | Match a delivery event to a message.           |
+| `messages`    | `by_resend_email_id`   | `resendEmailId`       | Match a delivery event. Find reconcile gaps.   |
 | `attachments` | `by_message`           | `messageDocId`        | List the attachments of a message.             |
 | `attachments` | `by_resend_attachment` | `resendAttachmentId`  | Make the copy of an attachment safe to repeat. |
 | `webhookLog`  | `by_svix_id`           | `svixId`              | Replay guard.                                  |
-| `webhookLog`  | `by_received`          | `receivedAt`          | Delete old rows.                               |
+| `webhookLog`  | `by_received`          | `receivedAt`          | Delete old rows. Webhook rate limit.           |
 
 ## Limits
 
@@ -108,3 +108,10 @@ All limits are in `convex/lib/mailLimits.ts`. The owner modules in `convex/write
 | Thread view                 | 200 messages        | `mail.getThread`                                                               |
 | Webhook log retention       | 30 days             | `pruneOldWebhookLog` deletes at most 100 rows each run                         |
 | Trash retention             | 30 days             | Cleanup job (issue 11)                                                         |
+| Webhook body                | 256 KiB             | `POST /resend/webhook` answers 413                                             |
+| Signature time window       | 5 minutes           | `svix-timestamp`, in each direction                                            |
+| Webhook claims              | 120 each minute     | `claimWebhookEvent` answers `rate_limited`, the route answers 429              |
+| Attachment copy runs        | 5                   | `copyAttachments`, after 1, 2, 4 and 8 minutes                                 |
+| Reconcile page              | 100 mails each day  | `reconcileReceived`                                                            |
+
+ADR 0029 records the webhook flow and the Resend facts behind these limits.

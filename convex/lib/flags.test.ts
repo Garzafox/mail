@@ -36,4 +36,15 @@ describe('flags', () => {
       expect(definition.description.length).toBeGreaterThan(10)
     }
   })
+
+  it('keeps mail ingest off by default and lets the owner turn it on or kill it', () => {
+    expect(resolveFlag('mail.ingest', {})).toEqual({ value: false, source: 'default' })
+    expect(resolveFlag('mail.ingest', { FLAG_SET_MAIL_INGEST: 'true' })).toEqual({
+      value: true,
+      source: 'override',
+    })
+    expect(
+      resolveFlag('mail.ingest', { FLAG_SET_MAIL_INGEST: 'true', FLAG_KILL_MAIL_INGEST: '1' }),
+    ).toEqual({ value: false, source: 'kill_switch' })
+  })
 })

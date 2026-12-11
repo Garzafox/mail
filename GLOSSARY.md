@@ -23,6 +23,7 @@ This file holds the domain terms of the project. Use these terms in code, issues
 | Folder                  | The place of a message in the mailbox: `inbox`, `sent`, `archive` or `trash`.                                                        | Label, box             |
 | Mailbox                 | The one inbox of the allowed account. It holds all mail for the domain.                                                              | Account                |
 | Ingest                  | The steps that take a received message from the Resend webhook into storage.                                                         | Import, sync           |
+| Reconcile               | The daily job that lists recent received mail at Resend and ingests each mail that has no message yet.                               | Sync, backfill         |
 | Allowed account         | The one Google account that may sign in. Its address comes from `ALLOWED_EMAIL`.                                                     | Admin, user            |
 | Ratchet                 | A check that lets a count go down and never up.                                                                                      | Budget                 |
 | Auth rate limit         | One counter in the `authRateLimits` table for one auth path. All callers share it, so a forged client address cannot pass it.        | Throttle               |

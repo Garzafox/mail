@@ -64,14 +64,15 @@ These controls support many rows. They have no row of their own.
 
 ## Endpoints
 
-| Endpoint                                     | Method    | Guard                                                          | Proof                                                   |
-| -------------------------------------------- | --------- | -------------------------------------------------------------- | ------------------------------------------------------- |
-| `/sign-in`                                   | GET       | Public page. It shows a generic message after a refusal        | `e2e/smoke.spec.ts`                                     |
-| `/api/auth/*` (app)                          | GET, POST | Proxy to Better Auth in Convex. Origin check on POST           | `src/global/authServer.ts`, `src/global/origin.test.ts` |
-| `/api/auth/*` (Convex)                       | GET, POST | Better Auth: sign-in check, rate limit, `trustedOrigins`       | `convex/http.ts`, `convex/lib/authOptions.test.ts`      |
-| `/.well-known/openid-configuration` (Convex) | GET       | Public metadata for the Convex JWT                             | `convex/authzCoverage.test.ts`                          |
-| `getAuthToken` server function               | GET       | Public. It returns only the token of the session of the caller | `tests/routeAuthz.test.ts`                              |
-| Each route under `/_authed`                  | GET       | Route guard, then the Convex builders                          | `src/router.test.tsx`                                   |
+| Endpoint                                     | Method    | Guard                                                                                                         | Proof                                                          |
+| -------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `/sign-in`                                   | GET       | Public page. It shows a generic message after a refusal                                                       | `e2e/smoke.spec.ts`                                            |
+| `/api/auth/*` (app)                          | GET, POST | Proxy to Better Auth in Convex. Origin check on POST                                                          | `src/global/authServer.ts`, `src/global/origin.test.ts`        |
+| `/api/auth/*` (Convex)                       | GET, POST | Better Auth: sign-in check, rate limit, `trustedOrigins`                                                      | `convex/http.ts`, `convex/lib/authOptions.test.ts`             |
+| `/.well-known/openid-configuration` (Convex) | GET       | Public metadata for the Convex JWT                                                                            | `convex/authzCoverage.test.ts`                                 |
+| `getAuthToken` server function               | GET       | Public. It returns only the token of the session of the caller                                                | `tests/routeAuthz.test.ts`                                     |
+| Each route under `/_authed`                  | GET       | Route guard, then the Convex builders                                                                         | `src/router.test.tsx`                                          |
+| `/resend/webhook` (Convex)                   | POST      | Kill switch, 256 KiB body limit, Svix signature with a 5 minute window, replay guard by `svix-id`, rate limit | `convex/inbound.test.ts`, `convex/rules/svixSignature.test.ts` |
 
 The template has no branded ids and no table owner map yet. A project that adds them lists them here and in the rows they support.
 
@@ -96,12 +97,12 @@ The template has no branded ids and no table owner map yet. A project that adds 
 
 ## V2 Validation and Business Logic
 
-| ID     | Requirement                                         | Status | Control or reason                                                                                                                | Proof                                                                                |
-| ------ | --------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| V2.1.1 | Document input validation rules for each data item. | met    | `docs/mail-data-model.md` lists the limit of each data item. `convex/lib/mailLimits.ts` holds the values                         | `docs/mail-data-model.md`, `convex/lib/mailLimits.test.ts`                           |
-| V2.2.1 | Validate input against business expectations.       | met    | Branded types and the limits check each value. A write over a limit stores nothing                                               | `convex/lib/brand.test.ts`, `convex/lib/mailLimits.test.ts`, `convex/ingest.test.ts` |
-| V2.2.2 | Validate input at a trusted service layer.          | met    | The Convex write modules check each input on the server. The browser is not trusted                                              | `convex/ingest.test.ts`, `convex/schema.test.ts`                                     |
-| V2.3.1 | Process flow steps in order, without skips.         | gap    | The only flow today is the OAuth sign-in, and Better Auth checks its `state`. The send flow with an idempotency key lands in #12 | #12                                                                                  |
+| ID     | Requirement                                         | Status | Control or reason                                                                                                                                                               | Proof                                                                                                                      |
+| ------ | --------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| V2.1.1 | Document input validation rules for each data item. | met    | `docs/mail-data-model.md` lists the limit of each data item. `convex/lib/mailLimits.ts` holds the values. ADR 0029 lists the checks of the webhook                              | `docs/mail-data-model.md`, `convex/lib/mailLimits.test.ts`, `docs/adr/0029-resend-inbound-webhook.md`                      |
+| V2.2.1 | Validate input against business expectations.       | met    | Branded types and the limits check each value. Zod schemas check each webhook and Resend field. A write over a limit stores nothing                                             | `convex/lib/brand.test.ts`, `convex/lib/mailLimits.test.ts`, `convex/ingest.test.ts`, `convex/rules/resendPayload.test.ts` |
+| V2.2.2 | Validate input at a trusted service layer.          | met    | The Convex write modules and the webhook check each input on the server. The browser is not trusted                                                                             | `convex/ingest.test.ts`, `convex/schema.test.ts`, `convex/inbound.test.ts`                                                 |
+| V2.3.1 | Process flow steps in order, without skips.         | met    | Better Auth checks the OAuth `state`. The webhook checks size, then signature, then payload, then the replay guard. A failed step stops the request. The send flow lands in #12 | `convex/inbound.ts`, `convex/inbound.test.ts`                                                                              |
 
 ## V3 Web Frontend Security
 
@@ -125,12 +126,12 @@ The template has no branded ids and no table owner map yet. A project that adds 
 
 ## V5 File Handling
 
-| ID     | Requirement                                              | Status         | Control or reason                                                                       | Proof                                 |
-| ------ | -------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------- | ------------------------------------- |
-| V5.2.1 | Accept only files of a size the app can process.         | not applicable | The template has no file upload. A project that adds uploads sets this row to `to fill` | -                                     |
-| V5.2.2 | Check that the extension matches the content type.       | not applicable | The template has no file upload. A project that adds uploads sets this row to `to fill` | -                                     |
-| V5.3.1 | Do not execute uploaded files as server code.            | not applicable | The template has no file upload. A project that adds uploads sets this row to `to fill` | -                                     |
-| V5.3.2 | Build file paths from trusted data, not user file names. | met            | Nitro serves static files only from `.output/public` and refuses a path outside it      | `vite.config.ts`, `e2e/smoke.spec.ts` |
+| ID     | Requirement                                              | Status         | Control or reason                                                                                                                             | Proof                                                    |
+| ------ | -------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| V5.2.1 | Accept only files of a size the app can process.         | met            | The app takes files only from Resend. It refuses a webhook body over 256 KiB and an attachment over 20 MiB, and stops a download at the limit | `convex/lib/resendApi.test.ts`, `convex/inbound.test.ts` |
+| V5.2.2 | Check that the extension matches the content type.       | not applicable | The template has no file upload. A project that adds uploads sets this row to `to fill`                                                       | -                                                        |
+| V5.3.1 | Do not execute uploaded files as server code.            | not applicable | The template has no file upload. A project that adds uploads sets this row to `to fill`                                                       | -                                                        |
+| V5.3.2 | Build file paths from trusted data, not user file names. | met            | Nitro serves static files only from `.output/public` and refuses a path outside it                                                            | `vite.config.ts`, `e2e/smoke.spec.ts`                    |
 
 ## V6 Authentication
 
@@ -191,11 +192,11 @@ The template has no branded ids and no table owner map yet. A project that adds 
 
 ## V11 Cryptography
 
-| ID      | Requirement                                           | Status         | Control or reason                                                             | Proof |
-| ------- | ----------------------------------------------------- | -------------- | ----------------------------------------------------------------------------- | ----- |
-| V11.3.1 | Do not use ECB or weak padding.                       | not applicable | The app code encrypts no data. Convex encrypts at rest. SOPS uses age         | -     |
-| V11.3.2 | Use only approved ciphers and modes, such as AES-GCM. | not applicable | The app code uses no cipher. The libraries and the platform choose the modes  | -     |
-| V11.4.1 | Use only approved hash functions.                     | not applicable | The app code calls no hash function. Better Auth and Convex choose the hashes | -     |
+| ID      | Requirement                                           | Status         | Control or reason                                                                                         | Proof                                                                 |
+| ------- | ----------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| V11.3.1 | Do not use ECB or weak padding.                       | not applicable | The app code encrypts no data. Convex encrypts at rest. SOPS uses age                                     | -                                                                     |
+| V11.3.2 | Use only approved ciphers and modes, such as AES-GCM. | not applicable | The app code uses no cipher. The libraries and the platform choose the modes                              | -                                                                     |
+| V11.4.1 | Use only approved hash functions.                     | met            | The webhook signature uses HMAC-SHA256 through Web Crypto. Better Auth and Convex choose their own hashes | `convex/rules/svixSignature.ts`, `convex/rules/svixSignature.test.ts` |
 
 ## V12 Secure Communication
 
