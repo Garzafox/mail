@@ -20,6 +20,8 @@ const RANK: Readonly<Record<DeliveryStatus, number>> = {
   failed: 3,
 }
 
+export const MESSAGE_TAG = 'message'
+
 export const DELIVERY_EVENT_TYPES: readonly string[] = [...EVENT_STATUS.keys()]
 
 export function deliveryStatusOfEvent(eventType: string): DeliveryStatus | null {

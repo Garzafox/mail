@@ -11,6 +11,7 @@ export const MAIL_LIMITS = {
   contentTypeChars: 255,
   contentIdChars: 255,
   eventTypeChars: 100,
+  messageTagChars: 64,
   errorCodeChars: 64,
   listPage: 50,
   threadMessages: 200,

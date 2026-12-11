@@ -27,7 +27,7 @@ The owner sends mail from the app as the sender address of the domain. Sending m
 9. Retry: a network error, a 429, a 5xx and the 409 `concurrent_idempotent_requests` retry up to 5 attempts, 30 s, 60 s, 120 s and 240 s apart. Another 4xx marks the message `failed` with the code `RESEND_HTTP_<status>`.
 10. The send request carries the tag `message=<message id>`. A delivery event finds its message by the Resend id, or by this tag when the send result was lost.
 11. Delivery status moves forward only: `queued`, `sent`, `delivered`, then `bounced`, `complained` or `failed`. A late event never moves it back. `email.delivery_delayed` changes nothing. If the event carries a `message_id` that differs from the stored one, the app stores the new one so that replies still find the thread.
-12. The Resend webhook route of issue #10 gives each of the five delivery event types to `delivery.applyDeliveryEvent` after its signature check and its replay guard. The second of the two pull requests to merge adds this call.
+12. The Resend webhook route (`convex/inbound.ts`) gives each of the five delivery event types to `delivery.applyDeliveryEvent` after its signature check and its replay guard. The event finds the message by the Resend id, or by the `message` tag when the send result was lost. The flag `mail.ingest` must be on, because it guards the webhook route.
 13. Each send makes one wide event in `compose:send` and one in `delivery:deliver`. They hold counts, flags, codes and ids. They never hold an address, a subject or a body. A test checks this.
 14. The compose form is plain HTML with a React Aria `TagGroup` for the recipients. The form uploads each file at once and keeps the storage id. The route `/compose` takes `reply=<message id>&mode=reply|replyAll`.
 

@@ -67,6 +67,8 @@ flowchart LR
     R[Resend webhook] --> C[claimWebhookEvent]
     C -->|svix-id is new| A[Action: fetch body, store big bodies in file storage]
     C -->|svix-id seen| D[Stop: nothing happens twice]
+    C -->|delivery event| E[applyDeliveryEvent: status moves forward only]
+    E --> M
     A --> S[storeMessage]
     S --> T[Find thread by In-Reply-To and References]
     T --> M[(messages)]

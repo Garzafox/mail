@@ -19,10 +19,8 @@ import {
   type SendResult,
 } from './lib/resendSend'
 import { withWideEvent, type EventBuilder } from './lib/wideEvent'
-import { deliveryStatusOfEvent, nextDeliveryStatus } from './rules/delivery'
+import { deliveryStatusOfEvent, nextDeliveryStatus, MESSAGE_TAG } from './rules/delivery'
 import { patchDelivery } from './writes/messages'
-
-export const MESSAGE_TAG = 'message'
 
 export function idempotencyKeyOf(messageDocId: Id<'messages'>): string {
   return `send/${messageDocId}`
