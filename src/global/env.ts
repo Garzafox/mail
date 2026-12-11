@@ -2,10 +2,17 @@ import { z } from './zod.ts'
 
 const schema = z.object({
   VITE_CONVEX_URL: z.url().optional(),
+  VITE_CONVEX_SITE_URL: z.url({ protocol: /^https?$/ }).optional(),
+  VITE_SITE_URL: z.url({ protocol: /^https?$/ }).optional(),
   VITE_GIT_SHA: z.string().optional(),
 })
 
-export type ClientEnv = Readonly<{ convexUrl: string | undefined; gitSha: string | undefined }>
+export type ClientEnv = Readonly<{
+  convexUrl: string | undefined
+  convexSiteUrl: string | undefined
+  siteOrigin: string | undefined
+  gitSha: string | undefined
+}>
 
 export class ClientEnvError extends Error {
   readonly issues: readonly string[]
@@ -27,6 +34,11 @@ export function parseClientEnv(source: Readonly<Record<string, unknown>>): Clien
   }
   return Object.freeze({
     convexUrl: parsed.data.VITE_CONVEX_URL,
+    convexSiteUrl: parsed.data.VITE_CONVEX_SITE_URL,
+    siteOrigin:
+      parsed.data.VITE_SITE_URL === undefined
+        ? undefined
+        : new URL(parsed.data.VITE_SITE_URL).origin,
     gitSha: parsed.data.VITE_GIT_SHA,
   })
 }

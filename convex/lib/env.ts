@@ -11,7 +11,9 @@ export const CONVEX_SECRET_NAMES = [
   'RESEND_WEBHOOK_SECRET',
 ] as const
 
-export const CONVEX_ENV_NAMES = ['APP_ENV', ...CONVEX_SECRET_NAMES] as const
+export const CONVEX_ENV_NAMES = ['APP_ENV', 'SITE_URL', ...CONVEX_SECRET_NAMES] as const
+
+export const PRODUCTION_ORIGIN = 'https://mail.gggfox.com'
 
 export type ConvexEnvName = (typeof CONVEX_ENV_NAMES)[number]
 
@@ -23,6 +25,10 @@ const secret = z.string().min(1).optional()
 
 const schema = z.object({
   APP_ENV: z.enum(APP_ENVS).optional(),
+  SITE_URL: z
+    .url({ protocol: /^https?$/ })
+    .optional()
+    .transform((value) => (value === undefined ? PRODUCTION_ORIGIN : new URL(value).origin)),
   ALLOWED_EMAIL: z
     .string()
     .optional()
@@ -45,6 +51,7 @@ type Source = Readonly<Record<string, string | undefined>>
 
 export type ConvexEnv = Readonly<{
   appEnv: (typeof APP_ENVS)[number] | undefined
+  siteUrl: string
   allowedEmail: Email | undefined
   secrets: Readonly<Partial<Record<SecretName, string>>>
   flags: Readonly<Record<string, string | undefined>>
@@ -72,12 +79,13 @@ export function parseConvexEnv(source: Source): ConvexEnv {
   for (const [key, value] of present) {
     if (FLAG_KEY.test(key)) flags[key] = value
   }
-  const { APP_ENV, ALLOWED_EMAIL, ...secrets } = parsed.data
+  const { APP_ENV, SITE_URL, ALLOWED_EMAIL, ...secrets } = parsed.data
   const setSecrets: Partial<Record<SecretName, string>> = Object.fromEntries(
     Object.entries(secrets).filter(([, value]) => value !== undefined),
   )
   return Object.freeze({
     appEnv: APP_ENV,
+    siteUrl: SITE_URL,
     allowedEmail: ALLOWED_EMAIL,
     secrets: Object.freeze(setSecrets),
     flags: Object.freeze(flags),

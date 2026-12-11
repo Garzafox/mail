@@ -1,4 +1,5 @@
 import { createStart } from '@tanstack/react-start'
+import { originMiddleware } from './global/origin.ts'
 import { securityMiddleware } from './global/security.ts'
 
 declare module '@tanstack/react-start' {
@@ -7,4 +8,6 @@ declare module '@tanstack/react-start' {
   }
 }
 
-export const startInstance = createStart(() => ({ requestMiddleware: [securityMiddleware] }))
+export const startInstance = createStart(() => ({
+  requestMiddleware: [securityMiddleware, originMiddleware],
+}))

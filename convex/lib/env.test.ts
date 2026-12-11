@@ -5,16 +5,33 @@ import {
   ConvexEnvError,
   convexEnv,
   parseConvexEnv,
+  PRODUCTION_ORIGIN,
 } from './env'
 
 describe('convex env', () => {
   it('returns empty values for an empty source', () => {
     expect(parseConvexEnv({})).toEqual({
       appEnv: undefined,
+      siteUrl: 'https://mail.gggfox.com',
       allowedEmail: undefined,
       secrets: {},
       flags: {},
     })
+  })
+
+  it('defaults the site origin to the production origin', () => {
+    expect(parseConvexEnv({}).siteUrl).toBe(PRODUCTION_ORIGIN)
+  })
+
+  it('keeps only the origin of SITE_URL', () => {
+    expect(parseConvexEnv({ SITE_URL: 'http://localhost:5173/path?x=1' }).siteUrl).toBe(
+      'http://localhost:5173',
+    )
+  })
+
+  it('refuses a SITE_URL that is not http or https', () => {
+    expect(() => parseConvexEnv({ SITE_URL: 'javascript:alert(1)' })).toThrow(ConvexEnvError)
+    expect(() => parseConvexEnv({ SITE_URL: 'not a url' })).toThrow(ConvexEnvError)
   })
 
   it('reads the app env', () => {
@@ -105,6 +122,7 @@ describe('convex env on the Convex V8 runtime', () => {
     })
     expect(convexEnv()).toEqual({
       appEnv: 'staging',
+      siteUrl: 'https://mail.gggfox.com',
       allowedEmail: 'owner@example.test',
       secrets: { BETTER_AUTH_SECRET: 'example-auth-secret' },
       flags: { FLAG_KILL_HELLO_READ_FROM_DB: '1' },

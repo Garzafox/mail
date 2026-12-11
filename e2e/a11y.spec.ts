@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-const ROUTES = ['/', '/spike']
+const ROUTES = ['/sign-in', '/spike']
 const SCHEMES = ['light', 'dark'] as const
 const BLOCKING = ['serious', 'critical']
 const MIN_TARGET = 44
@@ -24,7 +24,7 @@ test.describe('phone width', () => {
   test.use({ viewport: { width: 375, height: 812 } })
 
   test('the page does not scroll sideways', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/sign-in')
     const fits = await page.evaluate(
       () => document.documentElement.scrollWidth === document.documentElement.clientWidth,
     )
@@ -32,7 +32,7 @@ test.describe('phone width', () => {
   })
 
   test('each link and button is at least 44 px high', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/sign-in')
     const heights = await page
       .locator('a, button')
       .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height))

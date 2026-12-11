@@ -51,15 +51,27 @@ This file has no count of rows for each status. Run `pnpm asvs:counts` to get th
 
 These controls support many rows. They have no row of their own.
 
-| Control                          | File                                                         | Test                                                   |
-| -------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------ |
-| Secret scan                      | `.gitleaks.toml`, `.github/workflows/ci.yml`                 | CI job `Secret scan`                                   |
-| Code scan                        | `.github/workflows/ci.yml`                                   | CI job `Code scan`                                     |
-| Typed environment                | `convex/lib/env.ts`, `server/config.ts`, `src/global/env.ts` | `convex/lib/env.test.ts`, `tests/serverConfig.test.ts` |
-| Feature flags with a kill switch | `convex/lib/flags.ts`                                        | `convex/lib/flags.test.ts`                             |
-| Wide events with a scrubber      | `convex/lib/wideEvent.ts`                                    | `convex/lib/wideEvent.test.ts`                         |
-| Protected paths                  | `.github/CODEOWNERS`                                         | `tests/workflows.test.ts`                              |
-| Required checks                  | `.github/rulesets/require-pr.json`                           | `tests/workflows.test.ts`                              |
+| Control                             | File                                                         | Test                                                            |
+| ----------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------- |
+| Secret scan                         | `.gitleaks.toml`, `.github/workflows/ci.yml`                 | CI job `Secret scan`                                            |
+| Code scan                           | `.github/workflows/ci.yml`                                   | CI job `Code scan`                                              |
+| Typed environment                   | `convex/lib/env.ts`, `server/config.ts`, `src/global/env.ts` | `convex/lib/env.test.ts`, `tests/serverConfig.test.ts`          |
+| Feature flags with a kill switch    | `convex/lib/flags.ts`                                        | `convex/lib/flags.test.ts`                                      |
+| Sign-in check (Google, one account) | `convex/rules/signIn.ts`, `convex/lib/authOptions.ts`        | `convex/rules/signIn.test.ts`, `convex/lib/authOptions.test.ts` |
+| Wide events with a scrubber         | `convex/lib/wideEvent.ts`                                    | `convex/lib/wideEvent.test.ts`                                  |
+| Protected paths                     | `.github/CODEOWNERS`                                         | `tests/workflows.test.ts`                                       |
+| Required checks                     | `.github/rulesets/require-pr.json`                           | `tests/workflows.test.ts`                                       |
+
+## Endpoints
+
+| Endpoint                                     | Method    | Guard                                                          | Proof                                                   |
+| -------------------------------------------- | --------- | -------------------------------------------------------------- | ------------------------------------------------------- |
+| `/sign-in`                                   | GET       | Public page. It shows a generic message after a refusal        | `e2e/smoke.spec.ts`                                     |
+| `/api/auth/*` (app)                          | GET, POST | Proxy to Better Auth in Convex. Origin check on POST           | `src/global/authServer.ts`, `src/global/origin.test.ts` |
+| `/api/auth/*` (Convex)                       | GET, POST | Better Auth: sign-in check, rate limit, `trustedOrigins`       | `convex/http.ts`, `convex/lib/authOptions.test.ts`      |
+| `/.well-known/openid-configuration` (Convex) | GET       | Public metadata for the Convex JWT                             | `convex/authzCoverage.test.ts`                          |
+| `getAuthToken` server function               | GET       | Public. It returns only the token of the session of the caller | `tests/routeAuthz.test.ts`                              |
+| Each route under `/_authed`                  | GET       | Route guard, then the Convex builders                          | `src/router.test.tsx`                                   |
 
 The template has no branded ids and no table owner map yet. A project that adds them lists them here and in the rows they support.
 
@@ -93,16 +105,16 @@ The template has no branded ids and no table owner map yet. A project that adds 
 
 ## V3 Web Frontend Security
 
-| ID     | Requirement                                                                  | Status  | Control or reason                                                                                             | Proof                                              |
-| ------ | ---------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| V3.2.1 | Stop browsers rendering responses in the wrong context.                      | met     | `X-Content-Type-Options: nosniff` on every response                                                           | `server/headers.ts`, `tests/serverHeaders.test.ts` |
-| V3.2.2 | Render text as text, not as HTML.                                            | to fill | to fill                                                                                                       | -                                                  |
-| V3.3.1 | Set `Secure` on cookies and use a `__Secure-` or `__Host-` prefix.           | to fill | to fill                                                                                                       | -                                                  |
-| V3.4.1 | Send HSTS on all responses, max-age at least one year.                       | met     | `Strict-Transport-Security` with `max-age` of two years on every response                                     | `server/headers.ts`, `tests/serverHeaders.test.ts` |
-| V3.4.2 | Use a fixed CORS origin or an allowlist.                                     | met     | The server sends no `Access-Control-Allow-Origin` header and sets `Cross-Origin-Resource-Policy: same-origin` | `server/headers.ts`, `tests/serverHeaders.test.ts` |
-| V3.5.1 | Without CORS preflight, stop cross-origin use of sensitive functions (CSRF). | to fill | to fill                                                                                                       | -                                                  |
-| V3.5.2 | If you rely on CORS preflight, make sure a simple request cannot skip it.    | to fill | to fill                                                                                                       | -                                                  |
-| V3.5.3 | Use POST, PUT, PATCH or DELETE for sensitive functions.                      | to fill | to fill                                                                                                       | -                                                  |
+| ID     | Requirement                                                                  | Status  | Control or reason                                                                                                                                         | Proof                                                                    |
+| ------ | ---------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| V3.2.1 | Stop browsers rendering responses in the wrong context.                      | met     | `X-Content-Type-Options: nosniff` on every response                                                                                                       | `server/headers.ts`, `tests/serverHeaders.test.ts`                       |
+| V3.2.2 | Render text as text, not as HTML.                                            | to fill | to fill                                                                                                                                                   | -                                                                        |
+| V3.3.1 | Set `Secure` on cookies and use a `__Secure-` or `__Host-` prefix.           | met     | Better Auth cookies use the `__Host-mail.` prefix with `Secure`, `HttpOnly`, `SameSite=Lax` and `Path=/`                                                  | `convex/lib/authOptions.ts`, `convex/lib/authOptions.test.ts`            |
+| V3.4.1 | Send HSTS on all responses, max-age at least one year.                       | met     | `Strict-Transport-Security` with `max-age` of two years on every response                                                                                 | `server/headers.ts`, `tests/serverHeaders.test.ts`                       |
+| V3.4.2 | Use a fixed CORS origin or an allowlist.                                     | met     | The server sends no `Access-Control-Allow-Origin` header and sets `Cross-Origin-Resource-Policy: same-origin`                                             | `server/headers.ts`, `tests/serverHeaders.test.ts`                       |
+| V3.5.1 | Without CORS preflight, stop cross-origin use of sensitive functions (CSRF). | met     | A request middleware refuses each POST, PUT, PATCH and DELETE whose `Origin` is not the site origin. Better Auth checks `Origin` against `trustedOrigins` | `src/global/origin.ts`, `src/global/origin.test.ts`, `e2e/smoke.spec.ts` |
+| V3.5.2 | If you rely on CORS preflight, make sure a simple request cannot skip it.    | to fill | to fill                                                                                                                                                   | -                                                                        |
+| V3.5.3 | Use POST, PUT, PATCH or DELETE for sensitive functions.                      | met     | Sign-in starts with POST. Each server function that changes state uses POST and the auth middleware                                                       | `src/global/authClient.ts`, `tests/routeAuthz.test.ts`                   |
 
 ## V4 API and Web Service
 
@@ -122,41 +134,41 @@ The template has no branded ids and no table owner map yet. A project that adds 
 
 ## V6 Authentication
 
-| ID     | Requirement                                                  | Status  | Control or reason | Proof |
-| ------ | ------------------------------------------------------------ | ------- | ----------------- | ----- |
-| V6.1.1 | Document rate limits and anti-automation for authentication. | to fill | to fill           | -     |
-| V6.2.1 | Passwords have at least 8 characters.                        | to fill | to fill           | -     |
-| V6.2.2 | Users can change their password.                             | to fill | to fill           | -     |
-| V6.2.3 | Password change asks for the current and new password.       | to fill | to fill           | -     |
-| V6.2.4 | Check new passwords against the top 3000 passwords.          | to fill | to fill           | -     |
-| V6.2.5 | Allow passwords of any composition.                          | to fill | to fill           | -     |
-| V6.2.6 | Mask password fields with `type=password`.                   | to fill | to fill           | -     |
-| V6.2.7 | Allow paste and password managers.                           | to fill | to fill           | -     |
-| V6.2.8 | Verify the password exactly as entered.                      | to fill | to fill           | -     |
-| V6.3.1 | Stop credential stuffing and brute force.                    | to fill | to fill           | -     |
-| V6.3.2 | Remove or disable default accounts.                          | to fill | to fill           | -     |
-| V6.4.1 | Generate initial codes randomly and expire them.             | to fill | to fill           | -     |
-| V6.4.2 | Do not use password hints or secret questions.               | to fill | to fill           | -     |
+| ID     | Requirement                                                  | Status         | Control or reason                                                                                                                                                                | Proof                                                                                       |
+| ------ | ------------------------------------------------------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| V6.1.1 | Document rate limits and anti-automation for authentication. | met            | ADR 0028 documents the limits: 5 sign-in attempts each minute on `/sign-in/*` and `/callback/*`, 100 requests in 10 seconds on other auth paths, one shared bucket for each path | `docs/adr/0028-google-sign-in-one-account.md`, `convex/rules/authRateLimit.ts`              |
+| V6.2.1 | Passwords have at least 8 characters.                        | not applicable | The app has no password. Google is the only sign-in method (ADR 0028)                                                                                                            | -                                                                                           |
+| V6.2.2 | Users can change their password.                             | not applicable | The app has no password. Google is the only sign-in method (ADR 0028)                                                                                                            | -                                                                                           |
+| V6.2.3 | Password change asks for the current and new password.       | not applicable | The app has no password. Google is the only sign-in method (ADR 0028)                                                                                                            | -                                                                                           |
+| V6.2.4 | Check new passwords against the top 3000 passwords.          | not applicable | The app has no password. Google is the only sign-in method (ADR 0028)                                                                                                            | -                                                                                           |
+| V6.2.5 | Allow passwords of any composition.                          | not applicable | The app has no password. Google is the only sign-in method (ADR 0028)                                                                                                            | -                                                                                           |
+| V6.2.6 | Mask password fields with `type=password`.                   | not applicable | The app has no password. Google is the only sign-in method (ADR 0028)                                                                                                            | -                                                                                           |
+| V6.2.7 | Allow paste and password managers.                           | not applicable | The app has no password. Google is the only sign-in method (ADR 0028)                                                                                                            | -                                                                                           |
+| V6.2.8 | Verify the password exactly as entered.                      | not applicable | The app has no password. Google is the only sign-in method (ADR 0028)                                                                                                            | -                                                                                           |
+| V6.3.1 | Stop credential stuffing and brute force.                    | met            | The sign-in path allows 5 attempts each minute in an atomic Convex counter. The client address does not change the bucket                                                        | `convex/authRateLimit.ts`, `convex/authRateLimit.test.ts`, `convex/lib/authOptions.test.ts` |
+| V6.3.2 | Remove or disable default accounts.                          | met            | No default account exists. Email and password sign-in is off. Only the allowed account can sign in                                                                               | `convex/lib/authOptions.ts`, `convex/rules/signIn.test.ts`                                  |
+| V6.4.1 | Generate initial codes randomly and expire them.             | not applicable | The app issues no initial code or password. Google handles the account                                                                                                           | -                                                                                           |
+| V6.4.2 | Do not use password hints or secret questions.               | not applicable | The app has no password hint and no secret question                                                                                                                              | -                                                                                           |
 
 ## V7 Session Management
 
-| ID     | Requirement                                                 | Status  | Control or reason | Proof |
-| ------ | ----------------------------------------------------------- | ------- | ----------------- | ----- |
-| V7.2.1 | Verify session tokens in a trusted backend.                 | to fill | to fill           | -     |
-| V7.2.2 | Use dynamic session tokens, not static secrets.             | to fill | to fill           | -     |
-| V7.2.3 | Make reference session tokens unique and random (128 bits). | to fill | to fill           | -     |
-| V7.2.4 | Issue a new session token at each authentication.           | to fill | to fill           | -     |
-| V7.4.1 | After logout or expiry, refuse the session.                 | to fill | to fill           | -     |
-| V7.4.2 | End all sessions when an account is disabled or deleted.    | to fill | to fill           | -     |
+| ID     | Requirement                                                 | Status  | Control or reason                                                                                                      | Proof                                             |
+| ------ | ----------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| V7.2.1 | Verify session tokens in a trusted backend.                 | met     | Better Auth checks the session in Convex. Convex checks the JWT, then each guarded function checks the allowed address | `convex/lib/functions.ts`, `convex/hello.test.ts` |
+| V7.2.2 | Use dynamic session tokens, not static secrets.             | met     | Better Auth makes a random session token for each sign-in                                                              | `convex/lib/authOptions.test.ts`                  |
+| V7.2.3 | Make reference session tokens unique and random (128 bits). | met     | Better Auth makes a random session token of 32 characters for each session                                             | `convex/lib/authOptions.ts`                       |
+| V7.2.4 | Issue a new session token at each authentication.           | met     | Each Google sign-in makes a new session and a new cookie                                                               | `convex/lib/authOptions.test.ts`                  |
+| V7.4.1 | After logout or expiry, refuse the session.                 | met     | Better Auth refuses an expired session. The session lasts 7 days and renews each day on use                            | `convex/lib/authOptions.test.ts`                  |
+| V7.4.2 | End all sessions when an account is disabled or deleted.    | to fill | to fill                                                                                                                | -                                                 |
 
 ## V8 Authorization
 
-| ID     | Requirement                                                  | Status  | Control or reason                                                                                                                           | Proof                                                                             |
-| ------ | ------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| V8.1.1 | Document function-level and data-level access rules.         | met     | ADR 0006 states the rule. `PUBLIC_FUNCTIONS` lists each public function                                                                     | `docs/adr/0006-convex-authorization-builders.md`, `convex/lib/publicAllowlist.ts` |
-| V8.2.1 | Restrict functions to users with explicit permission.        | met     | Each Convex function uses `publicQuery`, `publicMutation`, `authedQuery` or `authedMutation`. A test and a lint rule block the raw builders | `convex/lib/functions.ts`, `tests/convexAuthz.test.ts`                            |
-| V8.2.2 | Restrict data to users with permission for that item (IDOR). | to fill | to fill                                                                                                                                     | -                                                                                 |
-| V8.3.1 | Enforce authorization in a trusted service layer.            | met     | The builders check the identity in the Convex function, not in the UI                                                                       | `convex/lib/functions.ts`, `tests/convexAuthz.test.ts`                            |
+| ID     | Requirement                                                  | Status  | Control or reason                                                                                                                                                                                            | Proof                                                                                                                                                          |
+| ------ | ------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| V8.1.1 | Document function-level and data-level access rules.         | met     | ADR 0006 and ADR 0028 state the rule. `PUBLIC_FUNCTIONS`, `PUBLIC_HTTP_ROUTES`, `PUBLIC_ROUTES` and `PUBLIC_SERVER_FUNCTIONS` list each public entry                                                         | `docs/adr/0006-convex-authorization-builders.md`, `docs/adr/0028-google-sign-in-one-account.md`, `convex/lib/publicAllowlist.ts`, `src/global/publicRoutes.ts` |
+| V8.2.1 | Restrict functions to users with explicit permission.        | met     | Each Convex function uses a builder. `authedQuery` and `authedMutation` need the allowed, verified address. Two tests fail on a public function, an HTTP route, a route or a server function without a guard | `convex/lib/functions.ts`, `convex/authzCoverage.test.ts`, `tests/convexAuthz.test.ts`, `tests/routeAuthz.test.ts`                                             |
+| V8.2.2 | Restrict data to users with permission for that item (IDOR). | to fill | to fill                                                                                                                                                                                                      | -                                                                                                                                                              |
+| V8.3.1 | Enforce authorization in a trusted service layer.            | met     | The builders check the identity and the allowed address in the Convex function. The `_authed` route guard is a second layer                                                                                  | `convex/lib/functions.ts`, `src/routes/_authed.tsx`, `convex/authzCoverage.test.ts`                                                                            |
 
 ## V9 Self-contained Tokens
 

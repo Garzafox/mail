@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 describe('AppProviders', () => {
@@ -24,5 +25,25 @@ describe('AppProviders', () => {
     )
     expect(screen.getByText('wrapped')).toBeInTheDocument()
     vi.unstubAllEnvs()
+  })
+
+  it('gives Convex the server token first, then a fresh token', async () => {
+    vi.resetModules()
+    const { makeUseAuth } = await import('./AppProviders.tsx')
+    const fetchToken = vi.fn(() => Promise.resolve('fresh'))
+    const { result } = renderHook(makeUseAuth('initial', fetchToken))
+    expect(result.current.isAuthenticated).toBe(true)
+    expect(await result.current.fetchAccessToken({ forceRefreshToken: false })).toBe('initial')
+    expect(await result.current.fetchAccessToken({ forceRefreshToken: true })).toBe('fresh')
+  })
+
+  it('reports a signed-out visitor and asks the server for a token', async () => {
+    vi.resetModules()
+    const { makeUseAuth } = await import('./AppProviders.tsx')
+    const fetchToken = vi.fn(() => Promise.resolve(null))
+    const { result } = renderHook(makeUseAuth(null, fetchToken))
+    expect(result.current.isAuthenticated).toBe(false)
+    expect(await result.current.fetchAccessToken({ forceRefreshToken: false })).toBeNull()
+    expect(fetchToken).toHaveBeenCalledOnce()
   })
 })

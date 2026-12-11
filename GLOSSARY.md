@@ -25,6 +25,11 @@ This file holds the domain terms of the project. Use these terms in code, issues
 | Ingest                  | The steps that take a received message from the Resend webhook into storage.                                                         | Import, sync           |
 | Allowed account         | The one Google account that may sign in. Its address comes from `ALLOWED_EMAIL`.                                                     | Admin, user            |
 | Ratchet                 | A check that lets a count go down and never up.                                                                                      | Budget                 |
+| Auth rate limit         | One counter in the `authRateLimits` table for one auth path. All callers share it, so a forged client address cannot pass it.        | Throttle               |
+| Sign-in check           | The rule in `convex/rules/signIn.ts` that accepts or refuses a Google sign-in. It returns a reason code, never an address.           | Allowlist hook         |
+| Pinned sub              | The Google `sub` of the first accepted sign-in. Each later sign-in must show the same `sub`.                                         | Saved ID               |
+| Session                 | The Better Auth record of one sign-in. A `__Host-` cookie carries it. It lasts 7 days and renews on use.                             | Login, token           |
+| Guarded route           | A route under the `_authed` layout. It sends a visitor without a session to `/sign-in`.                                              | Private page           |
 
 ## Rules
 

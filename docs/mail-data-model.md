@@ -1,6 +1,6 @@
 # Mail data model
 
-This file shows the Convex tables of the mail app. The source is `convex/schema.ts`. ADR 0027 records the decisions.
+This file shows the Convex tables of the mail app. The source is `convex/schema.ts`. ADR 0028 records the decisions.
 
 ## Tables
 

@@ -162,6 +162,9 @@ export const PERSONAL_DATA = {
     retention: '30 days, then the cleanup job deletes the row',
     erasure: 'delete',
   },
+  'authRateLimits.bucket': { pii: false },
+  'authRateLimits.count': { pii: false },
+  'authRateLimits.windowStart': { pii: false },
 } as const satisfies Inventory
 
 export type InventoryProblems = { unclassified: string[]; stale: string[] }
