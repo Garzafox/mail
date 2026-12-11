@@ -1,6 +1,6 @@
 # 0022. One production environment
 
-Status: superseded in part by 0030 (two environments: staging and production)
+Status: superseded in part by 0032 (two environments: staging and production)
 Date: 2026-12-10
 
 ## Context

@@ -1,4 +1,4 @@
-# 0030. Staging and production deploy
+# 0032. Staging and production deploy
 
 Status: accepted
 Date: 2026-12-11

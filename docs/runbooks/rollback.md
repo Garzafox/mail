@@ -1,6 +1,6 @@
 # Runbook: roll back a release
 
-Status: ready for use. ADR 0030 records the deploy design.
+Status: ready for use. ADR 0032 records the deploy design.
 
 ## How a release works
 
@@ -78,7 +78,7 @@ The deploy jobs skip, green, until these steps are done. The run shows a "Deploy
 4. In Convex, make a production deploy key for the production deployment.
 5. Put the three values in `secrets/prod.ci.enc.yaml` with the "Set a value" steps of `docs/secrets.md`. The names are `CONVEX_DEPLOY_KEY`, `DOKPLOY_API_KEY` and `DOKPLOY_APP_ID`.
 6. Issue #22: in GitHub, open Settings, Environments, `production`. Limit it to the branch `main`. The secret `SOPS_AGE_KEY` is already there.
-7. In the same environment, add the variable `VITE_CONVEX_URL`. Its value is the URL of the Convex production deployment (`https://<name>.convex.cloud`).
+7. In the same environment, add the variable `VITE_CONVEX_URL`. Its value is the URL of the Convex production deployment (`https://<name>.convex.cloud`). Add also the variable `VITE_CONVEX_SITE_URL` (`https://<name>.convex.site`).
 8. Copy the runtime secrets to Convex. See "Copy the runtime secrets to Convex" in `docs/secrets.md`.
 9. After the first run builds an image, open the package `mail` on GitHub (Packages of `Garzafox`). Open Package settings, Danger zone, and set the visibility to public. Dokploy then pulls the image with no credential.
 10. Start "Promote to production" once. Check that the run is green.
@@ -101,5 +101,5 @@ The deploy jobs skip, green, until these steps are done. The run shows a "Deploy
 
 ## Related
 
-- ADR 0030: `docs/adr/0030-staging-and-production-deploy.md`.
+- ADR 0032: `docs/adr/0032-staging-and-production-deploy.md`.
 - Postmortems: `docs/postmortems/README.md`.

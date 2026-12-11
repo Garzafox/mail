@@ -40,7 +40,7 @@ The two holders, `owner` and `offline`, open every file. If the owner machine is
 
 The staging file `secrets/staging.ci.enc.yaml` does not exist yet. The owner adds it with the alias `ci_staging`. See "Owner setup" in `docs/runbooks/rollback.md`.
 
-The web container gets no secret. Its only variables are `APP_ENV` and `SOURCE_COMMIT`. ADR 0030 records this.
+The web container gets no secret. Its only variables are `APP_ENV` and `SOURCE_COMMIT`. ADR 0032 records this.
 
 ### `secrets/prod.enc.yaml`
 
@@ -72,7 +72,7 @@ The web container gets no secret. Its only variables are `APP_ENV` and `SOURCE_C
 | `production` | `SOPS_AGE_KEY` | `VITE_CONVEX_URL` | `main` |
 | `staging`    | `SOPS_AGE_KEY` | `VITE_CONVEX_URL` | `main` |
 
-`VITE_CONVEX_URL` is not a secret. The browser bundle holds it.
+`VITE_CONVEX_URL` is not a secret. The browser bundle holds it. The optional variable `VITE_CONVEX_SITE_URL` (`https://<name>.convex.site`) is public too. Attachment download needs it.
 
 ### Local development
 

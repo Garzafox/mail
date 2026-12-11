@@ -36,7 +36,7 @@ This repository is the mail app for mail.gggfox.com. It is a single-user web app
 2. Store secrets only as SOPS ciphertext in `secrets/`. Never read, print or create a real secret or an age private key. If a step needs one, open an issue for the owner.
 3. Use plain CSS modules. Do not use Tailwind. Use React Aria Components only for hard widgets: dialog, menu, combobox, select, tooltip and list.
 4. Use GitHub-hosted runners only. Never use a self-hosted runner. Never use `pull_request_target`.
-5. The app has two environments: staging (`staging.mail.gggfox.com`) and production (`mail.gggfox.com`). Each push to `main` deploys to staging after CI. The owner promotes to production by hand. See `docs/adr/0030-staging-and-production-deploy.md` and `docs/runbooks/rollback.md`.
+5. The app has two environments: staging (`staging.mail.gggfox.com`) and production (`mail.gggfox.com`). Each push to `main` deploys to staging after CI. The owner promotes to production by hand. See `docs/adr/0032-staging-and-production-deploy.md` and `docs/runbooks/rollback.md`.
 6. Never log an address, a subject or a message body.
 
 ## Convex plan

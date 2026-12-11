@@ -127,6 +127,7 @@ jobs:
             APP_ENV=${{ inputs.environment }}
             SOURCE_COMMIT=${{ inputs.sha }}
             VITE_CONVEX_URL=${{ vars.VITE_CONVEX_URL }}
+            VITE_CONVEX_SITE_URL=${{ vars.VITE_CONVEX_SITE_URL }}
           cache-from: type=gha,scope=${{ inputs.environment }}
           cache-to: type=gha,mode=max,scope=${{ inputs.environment }}
 
