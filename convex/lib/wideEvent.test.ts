@@ -16,7 +16,12 @@ const plain: unknown = 'plain'
 describe('scrub', () => {
   it('hides sensitive keys and email values', () => {
     expect(
-      scrub({ userEmail: 'a@b.mx', note: 'write to a@b.mx', ok: 1, list: [{ token: 'x' }] }),
+      scrub({
+        userEmail: 'a@b.example.test',
+        note: 'write to a@b.example.test',
+        ok: 1,
+        list: [{ token: 'x' }],
+      }),
     ).toEqual({
       userEmail: SCRUBBED,
       note: SCRUBBED,
@@ -33,7 +38,7 @@ describe('withWideEvent', () => {
     const result = await withWideEvent(
       { kind: 'query', name: 'x:y', sink, now: () => (tick += 5) },
       (event) => {
-        event.add({ count: 2, email: 'a@b.mx' })
+        event.add({ count: 2, email: 'a@b.example.test' })
         return Promise.resolve('done')
       },
     )

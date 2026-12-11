@@ -33,3 +33,4 @@ One file holds one decision. Name it `NNNN-short-title.md`. Copy `0000-template.
 | 0022 | One production environment                   |
 | 0023 | TanStack Start on Nitro with a nonce CSP     |
 | 0024 | Jitless Zod in the browser                   |
+| 0025 | SOPS with placeholder recipients             |

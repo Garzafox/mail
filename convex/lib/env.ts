@@ -1,7 +1,17 @@
 import { z } from 'zod'
+import { type Email, emailOf } from './brand'
 import { flagEnvNames } from './flags'
 
-export const CONVEX_ENV_NAMES = ['APP_ENV'] as const
+export const CONVEX_SECRET_NAMES = [
+  'ALLOWED_EMAIL',
+  'GOOGLE_CLIENT_ID',
+  'GOOGLE_CLIENT_SECRET',
+  'BETTER_AUTH_SECRET',
+  'RESEND_API_KEY',
+  'RESEND_WEBHOOK_SECRET',
+] as const
+
+export const CONVEX_ENV_NAMES = ['APP_ENV', ...CONVEX_SECRET_NAMES] as const
 
 export type ConvexEnvName = (typeof CONVEX_ENV_NAMES)[number]
 
@@ -9,14 +19,34 @@ const APP_ENVS = ['development', 'local', 'ci', 'test', 'staging', 'production']
 
 const FLAG_KEY = /^FLAG_(KILL|SET)_[A-Z0-9_]+$/
 
+const secret = z.string().min(1).optional()
+
 const schema = z.object({
   APP_ENV: z.enum(APP_ENVS).optional(),
+  ALLOWED_EMAIL: z
+    .string()
+    .optional()
+    .transform((value, ctx): Email | undefined => {
+      if (value === undefined) return undefined
+      const email = emailOf(value)
+      if (email === null) ctx.addIssue({ code: 'custom', message: 'must be an email' })
+      return email ?? undefined
+    }),
+  GOOGLE_CLIENT_ID: secret,
+  GOOGLE_CLIENT_SECRET: secret,
+  BETTER_AUTH_SECRET: secret,
+  RESEND_API_KEY: secret,
+  RESEND_WEBHOOK_SECRET: secret,
 })
+
+type SecretName = Exclude<(typeof CONVEX_SECRET_NAMES)[number], 'ALLOWED_EMAIL'>
 
 type Source = Readonly<Record<string, string | undefined>>
 
 export type ConvexEnv = Readonly<{
   appEnv: (typeof APP_ENVS)[number] | undefined
+  allowedEmail: Email | undefined
+  secrets: Readonly<Partial<Record<SecretName, string>>>
   flags: Readonly<Record<string, string | undefined>>
 }>
 
@@ -42,7 +72,16 @@ export function parseConvexEnv(source: Source): ConvexEnv {
   for (const [key, value] of present) {
     if (FLAG_KEY.test(key)) flags[key] = value
   }
-  return Object.freeze({ appEnv: parsed.data.APP_ENV, flags: Object.freeze(flags) })
+  const { APP_ENV, ALLOWED_EMAIL, ...secrets } = parsed.data
+  const setSecrets: Partial<Record<SecretName, string>> = Object.fromEntries(
+    Object.entries(secrets).filter(([, value]) => value !== undefined),
+  )
+  return Object.freeze({
+    appEnv: APP_ENV,
+    allowedEmail: ALLOWED_EMAIL,
+    secrets: Object.freeze(setSecrets),
+    flags: Object.freeze(flags),
+  })
 }
 
 export function rawConvexEnv(): Source {

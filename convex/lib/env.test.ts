@@ -1,9 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ConvexEnvError, convexEnv, parseConvexEnv } from './env'
+import {
+  CONVEX_ENV_NAMES,
+  CONVEX_SECRET_NAMES,
+  ConvexEnvError,
+  convexEnv,
+  parseConvexEnv,
+} from './env'
 
 describe('convex env', () => {
   it('returns empty values for an empty source', () => {
-    expect(parseConvexEnv({})).toEqual({ appEnv: undefined, flags: {} })
+    expect(parseConvexEnv({})).toEqual({
+      appEnv: undefined,
+      allowedEmail: undefined,
+      secrets: {},
+      flags: {},
+    })
   })
 
   it('reads the app env', () => {
@@ -39,6 +50,35 @@ describe('convex env', () => {
     expect(() => parseConvexEnv({ APP_ENV: 'secret-value-123' })).not.toThrow(/secret-value-123/)
   })
 
+  it('reads the allowed account as a lower-case email', () => {
+    expect(parseConvexEnv({ ALLOWED_EMAIL: ' Owner@Example.TEST ' }).allowedEmail).toBe(
+      'owner@example.test',
+    )
+  })
+
+  it('refuses an allowed account that is not an email, and hides the value', () => {
+    expect(() => parseConvexEnv({ ALLOWED_EMAIL: 'not-an-address' })).toThrow(/ALLOWED_EMAIL/)
+    expect(() => parseConvexEnv({ ALLOWED_EMAIL: 'not-an-address' })).not.toThrow(/not-an-address/)
+  })
+
+  it('reads each secret by name and freezes them', () => {
+    const env = parseConvexEnv({
+      GOOGLE_CLIENT_ID: 'example-client-id',
+      RESEND_WEBHOOK_SECRET: 'example-webhook-secret',
+    })
+    expect(env.secrets).toEqual({
+      GOOGLE_CLIENT_ID: 'example-client-id',
+      RESEND_WEBHOOK_SECRET: 'example-webhook-secret',
+    })
+    expect(Object.isFrozen(env.secrets)).toBe(true)
+  })
+
+  it('lists each name once and each secret as an env name', () => {
+    expect(new Set(CONVEX_ENV_NAMES).size).toBe(CONVEX_ENV_NAMES.length)
+    expect(CONVEX_ENV_NAMES).toEqual(expect.arrayContaining([...CONVEX_SECRET_NAMES]))
+    expect(CONVEX_SECRET_NAMES).toContain('ALLOWED_EMAIL')
+  })
+
   it('reads the live environment at call time', () => {
     expect(convexEnv().flags).toBeTypeOf('object')
   })
@@ -56,9 +96,17 @@ describe('convex env on the Convex V8 runtime', () => {
   }
 
   it('reads each variable by name from an env that has no own keys', () => {
-    stubV8Env({ APP_ENV: 'staging', FLAG_KILL_HELLO_READ_FROM_DB: '1', OTHER: 'x' })
+    stubV8Env({
+      APP_ENV: 'staging',
+      ALLOWED_EMAIL: 'owner@example.test',
+      BETTER_AUTH_SECRET: 'example-auth-secret',
+      FLAG_KILL_HELLO_READ_FROM_DB: '1',
+      OTHER: 'x',
+    })
     expect(convexEnv()).toEqual({
       appEnv: 'staging',
+      allowedEmail: 'owner@example.test',
+      secrets: { BETTER_AUTH_SECRET: 'example-auth-secret' },
       flags: { FLAG_KILL_HELLO_READ_FROM_DB: '1' },
     })
   })
