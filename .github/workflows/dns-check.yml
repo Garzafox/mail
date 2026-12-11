@@ -1,0 +1,34 @@
+name: dns check
+
+on:
+  schedule:
+    - cron: '0 14 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: dns-check
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  dns:
+    name: Check the public DNS records of the mail domain
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
+        with:
+          install: 'false'
+
+      - name: Make sure dig is installed
+        run: command -v dig >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq dnsutils; }
+
+      - name: Check the records
+        run: node scripts/dns-check-cli.ts
