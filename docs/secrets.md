@@ -63,6 +63,19 @@ The two holders, `owner` and `offline`, open every file. If the owner machine is
 
 `.env.example` holds fake values on `example.test`. Copy it to `.env.local`. Never put a real value in `.env.example`. `tests/fixtureAddresses.test.ts` fails on an address that is not on a reserved domain.
 
+### Off-site backup
+
+The backup workflow reads these from the GitHub Environment `production`. They are not in SOPS. ADR 0031 records the decision.
+
+| Name                          | Kind     | Use                                   |
+| ----------------------------- | -------- | ------------------------------------- |
+| `BACKUP_S3_ACCESS_KEY_ID`     | Secret   | Access key ID of the bucket token     |
+| `BACKUP_S3_SECRET_ACCESS_KEY` | Secret   | Secret access key of the bucket token |
+| `BACKUP_S3_ENDPOINT`          | Variable | S3 endpoint URL of the bucket         |
+| `BACKUP_S3_BUCKET`            | Variable | Name of the bucket                    |
+
+The workflow encrypts each backup to `owner` and `offline` of `.sops.yaml`. When you rotate one of these recipients, old backups still need the old key. Keep the old key until the last old backup is deleted, 35 days later.
+
 ## Put in the real keys (issue #17)
 
 The owner does these steps. An agent does not.

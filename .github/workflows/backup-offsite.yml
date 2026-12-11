@@ -1,0 +1,119 @@
+name: Backup off-site
+
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: backup-offsite
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Export, encrypt and upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: production
+    concurrency:
+      group: backup-offsite-job
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    env:
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      BACKUP_S3_ENDPOINT: ${{ vars.BACKUP_S3_ENDPOINT }}
+      BACKUP_S3_BUCKET: ${{ vars.BACKUP_S3_BUCKET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Install sops
+        uses: ./.github/actions/install-sops
+
+      - name: Preflight
+        id: preflight
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          BACKUP_S3_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          BACKUP_S3_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+        run: bash .github/scripts/backup-preflight.sh
+
+      - name: Install age
+        if: steps.preflight.outputs.ready == 'true'
+        env:
+          AGE_VERSION: v1.3.2
+          AGE_SHA256: cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10
+        run: |
+          archive="age-${AGE_VERSION}-linux-amd64.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archive" "https://github.com/FiloSottile/age/releases/download/${AGE_VERSION}/${archive}"
+          echo "${AGE_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict -
+          mkdir -p "$RUNNER_TEMP/age-bin"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/age-bin" --strip-components=1 age/age
+          echo "$RUNNER_TEMP/age-bin" >> "$GITHUB_PATH"
+
+      - name: Toolchain
+        if: steps.preflight.outputs.ready == 'true'
+        uses: ./.github/actions/toolchain
+
+      - name: Export Convex data and file storage
+        if: steps.preflight.outputs.ready == 'true'
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: |
+          CONVEX_DEPLOY_KEY="$(sops decrypt --extract '["CONVEX_DEPLOY_KEY"]' secrets/prod.ci.enc.yaml)"
+          export CONVEX_DEPLOY_KEY
+          unset SOPS_AGE_KEY
+          umask 077
+          pnpm exec convex export --include-file-storage --path "$RUNNER_TEMP/export.zip"
+
+      - name: Encrypt, upload and prune
+        if: steps.preflight.outputs.ready == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          EXPORT_FILE="$RUNNER_TEMP/export.zip" \
+            BACKUP_NAME="$(date -u +%Y%m%dT%H%M%SZ)-${COMMIT:0:7}" \
+            bash .github/scripts/backup-upload.sh
+
+      - name: Remove the plaintext export
+        if: always()
+        run: rm -f "$RUNNER_TEMP/export.zip" "$RUNNER_TEMP/export.zip.age"
+
+  alert:
+    name: Alert when the backup fails
+    needs: backup
+    if: ${{ always() && (needs.backup.result == 'failure' || needs.backup.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: backup-offsite-alert
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Off-site backup failed"
+          body="The nightly off-site backup failed. Run: ${RUN_URL}. Follow docs/runbooks/restore.md."
+          gh label create backup-failure --color B60205 --description "The off-site backup failed" 2>/dev/null || true
+          number="$(gh issue list --state open --label backup-failure --search "$title in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$title" --label backup-failure --body "$body"
+          fi
