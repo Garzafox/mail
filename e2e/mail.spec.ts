@@ -4,7 +4,7 @@ const MIN_TARGET = 44
 const HOSTILE = '/sample/mail/inbox/t4%40example.test'
 const REPORT = '/sample/mail/inbox/t2%40example.test'
 const PROBE_BLOCKED = "Blocked script execution in 'about:srcdoc'"
-const WEBKIT_PARSE_NOISE = [
+const WEBKIT_SANITIZER_PARSE_NOISE = [
   "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
   'CSP style-src-attr blocked inline',
 ]
@@ -46,9 +46,10 @@ test('the inbox list runs with no Content Security Policy violation', async ({ p
 test('a message with HTML runs with no violation in the page and stays inert', async ({
   page,
 }, testInfo) => {
-  // WebKit checks the page CSP while it parses the style tag and the style attributes of the
-  // message. The sanitizer removes both, so the parse is the only effect. Other engines stay strict.
-  const problems = watchProblems(page, testInfo.project.name === 'webkit' ? WEBKIT_PARSE_NOISE : [])
+  const problems = watchProblems(
+    page,
+    testInfo.project.name === 'webkit' ? WEBKIT_SANITIZER_PARSE_NOISE : [],
+  )
   await reportCsp(page)
   const requested: string[] = []
   page.on('request', (request) => requested.push(request.url()))
