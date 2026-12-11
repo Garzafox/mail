@@ -17,7 +17,11 @@ afterEach(() => {
 })
 
 function owner() {
-  return convexTest(schema, modules).withIdentity({ subject: 's1', email: OWNER })
+  return convexTest(schema, modules).withIdentity({
+    subject: 's1',
+    email: OWNER,
+    emailVerified: true,
+  })
 }
 
 describe('the allowed account check', () => {

@@ -1,6 +1,7 @@
 import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { AppProviders } from '../global/AppProviders.tsx'
+import { getAuthToken } from '../global/session.ts'
 import { UpdateToast } from '../features/updateToast/index.ts'
 import appCss from '../styles.css?url'
 
@@ -9,11 +10,12 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'Project template' },
+      { title: 'Mail' },
       { id: 'react-aria-pressable-style', name: 'react-aria-pressable-style' },
     ],
     links: [{ rel: 'stylesheet', href: appCss }],
   }),
+  beforeLoad: async () => ({ token: await getAuthToken() }),
   shellComponent: RootDocument,
   component: RootLayout,
 })
@@ -33,8 +35,9 @@ function RootDocument({ children }: { children: ReactNode }) {
 }
 
 function RootLayout() {
+  const { token } = Route.useRouteContext()
   return (
-    <AppProviders>
+    <AppProviders initialToken={token}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>

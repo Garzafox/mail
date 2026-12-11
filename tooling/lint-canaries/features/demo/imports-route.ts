@@ -1,1 +1,1 @@
-export { Route } from '../../../../src/routes/index.tsx'
+export { Route } from '../../../../src/routes/sign-in.tsx'

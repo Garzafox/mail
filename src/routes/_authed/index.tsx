@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { GreetingPanel, useGreeting } from '../features/hello/index.ts'
+import { GreetingPanel, useGreeting } from '../../features/hello/index.ts'
 
-export const Route = createFileRoute('/')({ component: HomePage })
+export const Route = createFileRoute('/_authed/')({ component: HomePage })
 
 function HomePage() {
   const state = useGreeting()

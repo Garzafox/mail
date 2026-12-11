@@ -100,4 +100,9 @@ export default defineSchema({
   })
     .index('by_svix_id', ['svixId'])
     .index('by_received', ['receivedAt']),
+  authRateLimits: defineTable({
+    bucket: v.string(),
+    count: v.number(),
+    windowStart: v.number(),
+  }).index('by_bucket', ['bucket']),
 })

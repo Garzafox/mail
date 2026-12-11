@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { isAllowedAccount, requireAllowedAccount } from './allowedAccount'
+import { isAllowedAccount, isAllowedIdentity, requireAllowedAccount } from './allowedAccount'
 import { emailOf } from './brand'
 
 const allowed = emailOf('owner@example.test') ?? undefined
@@ -33,10 +33,36 @@ describe('requireAllowedAccount', () => {
   it('reads ALLOWED_EMAIL from the environment', () => {
     vi.stubEnv('ALLOWED_EMAIL', 'owner@example.test')
     expect(() => {
-      requireAllowedAccount({ email: 'owner@example.test' })
+      requireAllowedAccount({ email: 'owner@example.test', emailVerified: true })
     }).not.toThrow()
     expect(() => {
-      requireAllowedAccount({ email: 'other@example.test' })
+      requireAllowedAccount({ email: 'other@example.test', emailVerified: true })
+    }).toThrow('FORBIDDEN')
+  })
+})
+
+describe('isAllowedIdentity', () => {
+  it('accepts the verified allowed address', () => {
+    expect(isAllowedIdentity({ email: 'OWNER@example.test', emailVerified: true }, allowed)).toBe(
+      true,
+    )
+  })
+
+  it.each([
+    ['an unverified address', { email: 'owner@example.test', emailVerified: false }],
+    ['no verified claim', { email: 'owner@example.test' }],
+    ['a verified claim that is not true', { email: 'owner@example.test', emailVerified: 'true' }],
+    ['another address', { email: 'other@example.test', emailVerified: true }],
+  ])('refuses %s', (_name, identity) => {
+    expect(isAllowedIdentity(identity, allowed)).toBe(false)
+  })
+})
+
+describe('requireAllowedAccount and email_verified', () => {
+  it('refuses an unverified address', () => {
+    vi.stubEnv('ALLOWED_EMAIL', 'owner@example.test')
+    expect(() => {
+      requireAllowedAccount({ email: 'owner@example.test' })
     }).toThrow('FORBIDDEN')
   })
 })

@@ -2,10 +2,32 @@ import { expect, test } from '@playwright/test'
 
 const COMMIT = 'e2e0000000000000000000000000000000000000'
 
-test('the home page renders', async ({ page }) => {
+test('a signed-out visitor goes from the home page to the sign-in page', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: 'Project template' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Backend greeting' })).toBeVisible()
+  await expect(page).toHaveURL(/\/sign-in$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Sign in to Mail' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeEnabled()
+})
+
+test('the server sends a signed-out visitor to the sign-in page', async ({ request }) => {
+  const response = await request.get('/', { maxRedirects: 0 })
+  expect(response.status()).toBe(307)
+  expect(response.headers()['location']).toMatch(/\/sign-in$/)
+})
+
+test('a refused sign-in shows a generic message', async ({ page }) => {
+  await page.goto('/sign-in?error=access_denied')
+  await expect(page.getByRole('alert')).toHaveText(
+    'Sign-in failed. This account cannot use this app.',
+  )
+})
+
+test('a state-changing request from another origin is refused', async ({ request }) => {
+  const response = await request.post('/api/auth/sign-in/social', {
+    headers: { origin: 'https://evil.example.test', 'content-type': 'application/json' },
+    data: { provider: 'google', callbackURL: '/' },
+  })
+  expect(response.status()).toBe(403)
 })
 
 test('the page runs with no Content Security Policy violation', async ({ page }) => {
@@ -21,8 +43,8 @@ test('the page runs with no Content Security Policy violation', async ({ page })
       )
     })
   })
-  await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Backend greeting' })).toBeVisible()
+  await page.goto('/sign-in')
+  await expect(page.getByRole('heading', { name: 'Sign in to Mail' })).toBeVisible()
   await page.waitForLoadState('networkidle')
   expect(problems).toEqual([])
 })

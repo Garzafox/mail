@@ -30,8 +30,10 @@
     "pr:clip": "node scripts/pr-clip-cli.ts"
   },
   "dependencies": {
+    "@convex-dev/better-auth": "0.13.1",
     "@tanstack/react-router": "^1.171.0",
     "@tanstack/react-start": "1.170.1",
+    "better-auth": "1.7.30",
     "convex": "^1.51.1",
     "convex-helpers": "^0.1.138",
     "react": "^19.3.1",

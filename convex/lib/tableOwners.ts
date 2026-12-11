@@ -8,6 +8,7 @@ export const TABLE_OWNERS = {
   messages: 'writes/messages.ts',
   attachments: 'writes/attachments.ts',
   webhookLog: 'writes/webhookLog.ts',
+  authRateLimits: 'writes/authRateLimits.ts',
 } as const satisfies Record<TableNames, OwnerPath>
 
 export function ownerOf(table: TableNames): OwnerPath {

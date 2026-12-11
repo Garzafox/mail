@@ -1,0 +1,58 @@
+import { describe, expect, it, vi } from 'vitest'
+import {
+  fetchConvexToken,
+  googleSignInUrl,
+  SignInStartError,
+  signInWithGoogle,
+} from './authClient.ts'
+
+const GOOGLE = 'https://accounts.google.com/o/oauth2/v2/auth?state=x'
+
+const reply =
+  (body: unknown, status = 200) =>
+  (_input: string, _init?: RequestInit) =>
+    Promise.resolve(Response.json(body, { status }))
+
+describe('googleSignInUrl', () => {
+  it('asks the server to start a Google sign-in on the same origin', async () => {
+    const fetchFn = vi.fn(reply({ url: GOOGLE, redirect: true }))
+    expect(await googleSignInUrl(fetchFn)).toBe(GOOGLE)
+    const [url, init] = fetchFn.mock.calls[0] ?? []
+    expect(url).toBe('/api/auth/sign-in/social')
+    expect(init).toMatchObject({ method: 'POST', credentials: 'same-origin' })
+    expect(JSON.parse(typeof init?.body === 'string' ? init.body : '')).toEqual({
+      provider: 'google',
+      callbackURL: '/',
+      errorCallbackURL: '/sign-in',
+    })
+  })
+
+  it.each([
+    ['an error status', reply({ url: GOOGLE }, 429)],
+    ['no URL', reply({})],
+    ['a URL on another origin', reply({ url: 'https://evil.example.test/' })],
+    ['a body that is not an object', reply('text')],
+  ])('refuses %s', async (_name, fetchFn) => {
+    await expect(googleSignInUrl(fetchFn)).rejects.toThrow(SignInStartError)
+  })
+})
+
+describe('signInWithGoogle', () => {
+  it('goes to the Google URL', async () => {
+    const go = vi.fn()
+    await signInWithGoogle(reply({ url: GOOGLE }), go)
+    expect(go).toHaveBeenCalledWith(GOOGLE)
+  })
+})
+
+describe('fetchConvexToken', () => {
+  it('reads the token', async () => {
+    expect(await fetchConvexToken(reply({ token: 'jwt' }))).toBe('jwt')
+  })
+
+  it('returns null when signed out or offline', async () => {
+    expect(await fetchConvexToken(reply({}, 401))).toBeNull()
+    expect(await fetchConvexToken(reply({ token: 1 }))).toBeNull()
+    expect(await fetchConvexToken(() => Promise.reject(new Error('offline')))).toBeNull()
+  })
+})
