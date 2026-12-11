@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import crons from './crons'
 
 describe('crons', () => {
-  it('runs the reconcile and the webhook log prune each day', () => {
+  it('runs the reconcile, the webhook log prune and the trash cleanup each day', () => {
     expect(Object.keys(crons.crons).sort()).toEqual([
+      'empty old trash',
       'prune webhook log',
       'reconcile received mail',
     ])
