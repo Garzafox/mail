@@ -10,6 +10,7 @@ export const Route = createRootRoute({
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { title: 'Project template' },
+      { id: 'react-aria-pressable-style', name: 'react-aria-pressable-style' },
     ],
     links: [{ rel: 'stylesheet', href: appCss }],
   }),

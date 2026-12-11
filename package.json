@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "concurrently -k -n convex,vite \"convex dev\" \"vite dev\"",
-    "build": "vite build",
+    "build": "vite build && node scripts/chunk-budget-cli.ts",
     "start": "node .output/server/index.mjs",
     "preview": "vite preview",
     "lint": "eslint --max-warnings 0 . && prettier --check .",
@@ -35,6 +35,7 @@
     "convex": "^1.51.1",
     "convex-helpers": "^0.1.138",
     "react": "^19.3.1",
+    "react-aria-components": "^1.23.0",
     "react-dom": "^19.3.1",
     "temporal-polyfill": "^1.0.9",
     "zod": "^4.6.7"

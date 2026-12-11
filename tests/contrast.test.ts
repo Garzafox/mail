@@ -37,11 +37,15 @@ const TEXT_PAIRS: [string, string][] = [
   ['color-muted', 'color-surface'],
   ['color-accent', 'color-bg'],
   ['color-on-accent', 'color-accent'],
+  ['color-on-selected', 'color-selected'],
+  ['color-text', 'color-selected'],
 ]
 
 const UI_PAIRS: [string, string][] = [
   ['color-border', 'color-bg'],
   ['color-border', 'color-surface'],
+  ['color-accent', 'color-surface'],
+  ['color-accent', 'color-selected'],
 ]
 
 function ratio(theme: Record<string, string>, [fg, bg]: [string, string]): number {
