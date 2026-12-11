@@ -84,7 +84,7 @@ flowchart LR
 
 ## Send flow
 
-ADR 0032 records the decisions.
+ADR 0033 records the decisions.
 
 ```mermaid
 flowchart LR

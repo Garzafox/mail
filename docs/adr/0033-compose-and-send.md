@@ -1,4 +1,4 @@
-# 0032. Compose, reply and send through Resend
+# 0033. Compose, reply and send through Resend
 
 Status: accepted
 Date: 2026-12-11
