@@ -16,6 +16,12 @@ export const MAIL_LIMITS = {
   threadMessages: 200,
   webhookLogRetentionDays: 30,
   trashRetentionDays: 30,
+  webhookBodyBytes: 256 * 1024,
+  webhookToleranceSeconds: 5 * 60,
+  webhookClaimsPerMinute: 120,
+  attachmentCopyAttempts: 5,
+  attachmentRetryBaseMs: 60 * 1000,
+  reconcilePage: 100,
 } as const
 
 export type MailLimits = typeof MAIL_LIMITS

@@ -10,6 +10,12 @@ export const FLAGS = {
     defaultValue: true,
     killSwitch: true,
   },
+  'mail.ingest': {
+    description:
+      'Accept Resend webhooks and copy received mail into storage. Off: the webhook answers 503 and Resend retries.',
+    defaultValue: false,
+    killSwitch: true,
+  },
 } as const satisfies Record<string, FlagDefinition>
 
 export type FlagName = keyof typeof FLAGS

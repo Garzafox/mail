@@ -10,8 +10,10 @@
 
 import type * as auth from "../auth.js";
 import type * as authRateLimit from "../authRateLimit.js";
+import type * as crons from "../crons.js";
 import type * as hello from "../hello.js";
 import type * as http from "../http.js";
+import type * as inbound from "../inbound.js";
 import type * as ingest from "../ingest.js";
 import type * as lib_flags from "../lib/flags.js";
 import type * as lib_functions from "../lib/functions.js";
@@ -29,8 +31,10 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   authRateLimit: typeof authRateLimit;
+  crons: typeof crons;
   hello: typeof hello;
   http: typeof http;
+  inbound: typeof inbound;
   ingest: typeof ingest;
   "lib/flags": typeof lib_flags;
   "lib/functions": typeof lib_functions;

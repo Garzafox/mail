@@ -1,12 +1,13 @@
 import { v } from 'convex/values'
 import type { Id } from './_generated/dataModel'
-import { internalMutation, type MutationCtx } from './_generated/server'
+import { internalMutation, internalQuery, type MutationCtx } from './_generated/server'
 import {
   vEmail,
   vMessageId,
   vResendEmailId,
   vSvixId,
   type MessageId,
+  type ResendEmailId,
   type ThreadId,
 } from './lib/brand'
 import { DAY_MS, nowMs } from './lib/time'
@@ -53,7 +54,10 @@ export const claimWebhookEvent = internalMutation({
   args: { svixId: vSvixId, eventType: v.string(), resendEmailId: v.optional(vResendEmailId) },
   returns: v.union(
     v.object({ claimed: v.literal(true), id: v.id('webhookLog') }),
-    v.object({ claimed: v.literal(false) }),
+    v.object({
+      claimed: v.literal(false),
+      reason: v.union(v.literal('duplicate'), v.literal('rate_limited')),
+    }),
   ),
   handler: (ctx, args) => claimWebhook(ctx, { ...args, receivedAt: nowMs() }),
 })
@@ -144,6 +148,43 @@ export const setAttachmentStored = internalMutation({
         : { status: 'stored', storageId: args.storageId },
     )
     return null
+  },
+})
+
+export const pendingAttachments = internalQuery({
+  args: { messageDocId: v.id('messages') },
+  returns: v.array(
+    v.object({ id: v.id('attachments'), resendAttachmentId: v.optional(v.string()) }),
+  ),
+  handler: async (ctx, args) => {
+    const rows = await ctx.db
+      .query('attachments')
+      .withIndex('by_message', (q) => q.eq('messageDocId', args.messageDocId))
+      .take(MAIL_LIMITS.attachmentsPerMessage)
+    return rows
+      .filter((row) => row.status === 'pending')
+      .map((row) => ({
+        id: row._id,
+        ...(row.resendAttachmentId === undefined
+          ? {}
+          : { resendAttachmentId: row.resendAttachmentId }),
+      }))
+  },
+})
+
+export const unknownEmailIds = internalQuery({
+  args: { ids: v.array(vResendEmailId) },
+  returns: v.array(vResendEmailId),
+  handler: async (ctx, args) => {
+    const unknown: ResendEmailId[] = []
+    for (const id of args.ids.slice(0, MAIL_LIMITS.reconcilePage)) {
+      const known = await ctx.db
+        .query('messages')
+        .withIndex('by_resend_email_id', (q) => q.eq('resendEmailId', id))
+        .first()
+      if (known === null) unknown.push(id)
+    }
+    return unknown
   },
 })
 

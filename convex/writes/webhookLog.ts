@@ -4,7 +4,10 @@ import type { MutationCtx } from '../_generated/server'
 import type { ResendEmailId, SvixId } from '../lib/brand'
 import { MAIL_LIMITS, within } from '../lib/mailLimits'
 
-export type WebhookClaim = { claimed: true; id: Id<'webhookLog'> } | { claimed: false }
+export type WebhookClaim =
+  { claimed: true; id: Id<'webhookLog'> } | { claimed: false; reason: 'duplicate' | 'rate_limited' }
+
+const RATE_WINDOW_MS = 60 * 1000
 
 export async function claimWebhook(
   ctx: MutationCtx,
@@ -22,7 +25,14 @@ export async function claimWebhook(
     .query('webhookLog')
     .withIndex('by_svix_id', (q) => q.eq('svixId', claim.svixId))
     .first()
-  if (seen !== null) return { claimed: false }
+  if (seen !== null) return { claimed: false, reason: 'duplicate' }
+  const recent = await ctx.db
+    .query('webhookLog')
+    .withIndex('by_received', (q) => q.gt('receivedAt', claim.receivedAt - RATE_WINDOW_MS))
+    .take(MAIL_LIMITS.webhookClaimsPerMinute)
+  if (recent.length >= MAIL_LIMITS.webhookClaimsPerMinute) {
+    return { claimed: false, reason: 'rate_limited' }
+  }
   const id = await ctx.db.insert('webhookLog', {
     svixId: claim.svixId,
     eventType: claim.eventType,
