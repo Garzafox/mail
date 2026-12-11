@@ -19,7 +19,8 @@ We looked at these options:
 1. `src/global/zod.ts` calls `z.config({ jitless: true })` and exports `z`.
 2. Code in `src/` imports `z` only from `src/global/zod.ts`. The rule `project/jitless-zod` (`no-restricted-imports`) fails on an import of `zod`.
 3. Code in `convex/` imports `zod` directly. It does not run under the browser CSP.
+4. The E2E smoke test listens for the `securitypolicyviolation` event. Chromium fires this event for the probe, but it writes no console message. So the Chromium job on each pull request finds a blocked eval, not only the Firefox job on `main`.
 
 ## Consequences
 
-Object parsing in the browser is a little slower. The app parses only small objects, so the cost does not matter. The checks are `src/global/zod.test.ts`, the lint canary `tooling/lint-canaries/zod-import.ts` and the E2E smoke test on Firefox.
+Object parsing in the browser is a little slower. The app parses only small objects, so the cost does not matter. The checks are `src/global/zod.test.ts`, the lint canary `tooling/lint-canaries/zod-import.ts` and the E2E smoke test `e2e/smoke.spec.ts` in each browser.
