@@ -21,6 +21,12 @@ export const FLAGS = {
     defaultValue: true,
     killSwitch: true,
   },
+  'mail.send': {
+    description:
+      'Send mail through Resend. Off: the send mutation refuses each new mail and the deliver action sends nothing.',
+    defaultValue: false,
+    killSwitch: true,
+  },
 } as const satisfies Record<string, FlagDefinition>
 
 export type FlagName = keyof typeof FLAGS

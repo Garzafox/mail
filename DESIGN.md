@@ -10,6 +10,7 @@ colors:
   border: '#71717a'
   selected: '#dbe6fb'
   on-selected: '#0a2a66'
+  danger: '#b3261e'
 colors-dark:
   bg: '#111113'
   surface: '#1c1c1f'
@@ -20,6 +21,7 @@ colors-dark:
   border: '#8b8b94'
   selected: '#26334d'
   on-selected: '#dbe6fb'
+  danger: '#f2b8b5'
 typography:
   body: system-ui, sans-serif
   size: [0.875rem, 1rem, 1.25rem]
@@ -37,15 +39,15 @@ The mail app is a calm, dense tool for one person. It has a neutral gray surface
 
 Tokens are CSS custom properties on `:root` in `src/styles.css`. The dark values sit in one `prefers-color-scheme: dark` block.
 
-| Group   | Tokens                                                                                                       |
-| ------- | ------------------------------------------------------------------------------------------------------------ |
-| Color   | `--color-bg`, `-surface`, `-text`, `-muted`, `-accent`, `-on-accent`, `-border`, `-selected`, `-on-selected` |
-| Overlay | `--color-overlay` (a scrim, not in the contrast test)                                                        |
-| Type    | `--font-size-sm`, `--font-size-base`, `--font-size-lg`                                                       |
-| Space   | `--space-1` to `--space-4`                                                                                   |
-| Shape   | `--radius-1`, `--radius-2`                                                                                   |
-| Focus   | `--focus-ring`, `--focus-offset`                                                                             |
-| Target  | `--target-min` (44 px)                                                                                       |
+| Group   | Tokens                                                                                                                  |
+| ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Color   | `--color-bg`, `-surface`, `-text`, `-muted`, `-accent`, `-on-accent`, `-border`, `-selected`, `-on-selected`, `-danger` |
+| Overlay | `--color-overlay` (a scrim, not in the contrast test)                                                                   |
+| Type    | `--font-size-sm`, `--font-size-base`, `--font-size-lg`                                                                  |
+| Space   | `--space-1` to `--space-4`                                                                                              |
+| Shape   | `--radius-1`, `--radius-2`                                                                                              |
+| Focus   | `--focus-ring`, `--focus-offset`                                                                                        |
+| Target  | `--target-min` (44 px)                                                                                                  |
 
 Write each color token as a six-digit hex value. The contrast test reads only that form.
 
@@ -77,5 +79,9 @@ Write each color token as a six-digit hex value. The contrast test reads only th
 3. Button: 44 px high, accent fill, `--radius-1`. Focus shows `--focus-ring`.
 4. List item: 44 px or more high. Hover uses `--color-bg`. Selected uses `--color-selected` with `--color-on-selected`.
 5. Dialog: a sheet at the bottom edge on a phone, `--color-bg` with a `--color-border` edge, over `--color-overlay`.
+6. Form row: a label column of 4.5 rem and the control, with a `--color-border` line below. The row shows a 2 px accent line at the bottom while it has focus. Compose uses this row for To, Cc, Bcc and Subject.
+7. Recipient tag: a React Aria `TagGroup` item, 2 rem high, `--color-surface` with a `--color-border` edge. The remove button has a 44 px hit area.
+8. Status badge: `--color-surface` and `--color-muted` while the status is open, `--color-selected` for a good result, `--color-danger` text and edge for a bad result.
+9. Error: `--color-danger` text with a full `--color-danger` border. Never a bar on one side.
 
 Use the `impeccable` skill to extend this file.

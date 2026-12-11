@@ -50,6 +50,8 @@ export const PERSONAL_DATA = {
   'messages.trashedAt': { pii: false },
   'messages.attachmentCount': { pii: false },
   'messages.deliveryStatus': { pii: false },
+  'messages.deliveryError': { pii: false },
+  'messages.sendKey': { pii: false },
   'messages.from': {
     pii: true,
     category: 'contact',
@@ -165,6 +167,9 @@ export const PERSONAL_DATA = {
   'authRateLimits.bucket': { pii: false },
   'authRateLimits.count': { pii: false },
   'authRateLimits.windowStart': { pii: false },
+  'sendLimits.bucket': { pii: false },
+  'sendLimits.count': { pii: false },
+  'sendLimits.windowStart': { pii: false },
 } as const satisfies Inventory
 
 export type InventoryProblems = { unclassified: string[]; stale: string[] }

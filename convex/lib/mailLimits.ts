@@ -22,6 +22,14 @@ export const MAIL_LIMITS = {
   attachmentCopyAttempts: 5,
   attachmentRetryBaseMs: 60 * 1000,
   reconcilePage: 100,
+  outgoingAttachmentBytes: 20 * 1024 * 1024,
+  outgoingBodyBytes: 500_000,
+  sendsPerDay: 100,
+  sendsPerMinute: 10,
+  uploadsPerMinute: 30,
+  sendKeyChars: 64,
+  sendAttempts: 5,
+  sendRetryBaseMs: 30 * 1000,
 } as const
 
 export type MailLimits = typeof MAIL_LIMITS

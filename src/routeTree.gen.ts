@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedComposeRouteImport } from './routes/_authed/compose'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AuthedMailFolderChar123ThreadIdChar125RouteImport } from './routes/_authed/mail.$folder.{-$threadId}'
 import { Route as SampleMailFolderChar123ThreadIdChar125RouteImport } from './routes/sample.mail.$folder.{-$threadId}'
@@ -28,6 +29,11 @@ const SignInRoute = SignInRouteImport.update({
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedComposeRoute = AuthedComposeRouteImport.update({
+  id: '/compose',
+  path: '/compose',
   getParentRoute: () => AuthedRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -126,6 +132,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/compose': {
+      id: '/_authed/compose'
+      path: '/compose'
+      fullPath: '/compose'
+      preLoaderRoute: typeof AuthedComposeRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -151,11 +164,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthedRouteChildren {
+  AuthedComposeRoute: typeof AuthedComposeRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedMailFolderChar123ThreadIdChar125Route: typeof AuthedMailFolderChar123ThreadIdChar125Route
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedComposeRoute: AuthedComposeRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedMailFolderChar123ThreadIdChar125Route:
     AuthedMailFolderChar123ThreadIdChar125Route,
