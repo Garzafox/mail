@@ -127,7 +127,7 @@ async function webhookStatus(
 ): Promise<number> {
   const env = safeEnv()
   const secret = env?.secrets.RESEND_WEBHOOK_SECRET
-  if (env === null || secret === undefined) {
+  if (env === null || !secret) {
     event.add({ reason: 'config' })
     return 500
   }
@@ -244,7 +244,7 @@ async function ingestEmail(
   if (env === null) return { errorCode: 'CONFIG' }
   if (!ingestOn(env, event)) return { errorCode: 'INGEST_OFF' }
   const apiKey = env.secrets.RESEND_API_KEY
-  if (apiKey === undefined) return { errorCode: 'NO_API_KEY' }
+  if (!apiKey) return { errorCode: 'NO_API_KEY' }
   try {
     return await storeReceived(ctx, apiKey, emailId, event)
   } catch (error) {
@@ -275,7 +275,7 @@ async function freshDownloads(
   emailId: ResendEmailId,
 ): Promise<Map<string, AttachmentDownload> | null> {
   const apiKey = safeEnv()?.secrets.RESEND_API_KEY
-  if (apiKey === undefined) return null
+  if (!apiKey) return null
   try {
     const list = parseAttachmentList(
       await listReceivedAttachments(apiKey, emailId, MAIL_LIMITS.attachmentsPerMessage),
@@ -362,7 +362,7 @@ export const reconcileReceived = internalAction({
     withWideEvent({ kind: 'job', name: 'inbound:reconcileReceived' }, async (event) => {
       const env = safeEnv()
       const apiKey = env?.secrets.RESEND_API_KEY
-      if (env === null || apiKey === undefined || !ingestOn(env, event)) {
+      if (env === null || !apiKey || !ingestOn(env, event)) {
         event.add({ skipped: true })
         return null
       }

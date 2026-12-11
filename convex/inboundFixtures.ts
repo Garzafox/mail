@@ -3,6 +3,9 @@ import { signSvix } from './rules/svixSignature'
 
 export const TEST_SECRET = `whsec_${btoa('fixture-key-for-tests-only-32b!!')}`
 export const OTHER_SECRET = `whsec_${btoa('another-fixture-key-for-tests!!!')}`
+export const SHORT_SECRET = `whsec_${btoa('short')}`
+export const TEST_API_KEY = `test_${btoa('fixture-resend-api-key')}`
+export const TEST_AUTH_KEY = `test_${btoa('fixture-better-auth-key-0123456789abcdef')}`
 export const EMAIL_ID = 'em_fixture_1'
 export const ATTACHMENT_ID = 'att_fixture_1'
 export const SENDER_ADDRESS = 'sender@example.test'

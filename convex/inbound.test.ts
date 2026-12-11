@@ -11,7 +11,10 @@ import {
   OTHER_SECRET,
   OWNER_ADDRESS,
   SENDER_ADDRESS,
+  SHORT_SECRET,
   SUBJECT,
+  TEST_API_KEY,
+  TEST_AUTH_KEY,
   TEST_SECRET,
   attachmentList,
   fakeFetch,
@@ -73,9 +76,9 @@ let logs: string[] = []
 beforeEach(() => {
   vi.useFakeTimers()
   vi.stubEnv('RESEND_WEBHOOK_SECRET', TEST_SECRET)
-  vi.stubEnv('RESEND_API_KEY', 'test-api-key')
+  vi.stubEnv('RESEND_API_KEY', TEST_API_KEY)
   vi.stubEnv('FLAG_SET_MAIL_INGEST', 'true')
-  vi.stubEnv('BETTER_AUTH_SECRET', 'fixture-auth-key-0123456789abcdef0123456789')
+  vi.stubEnv('BETTER_AUTH_SECRET', TEST_AUTH_KEY)
   logs = []
   vi.spyOn(console, 'log').mockImplementation((line: unknown) => {
     logs.push(String(line))
@@ -143,7 +146,7 @@ describe('webhook signature check', () => {
     const { t } = setup()
     vi.stubEnv('RESEND_WEBHOOK_SECRET', '')
     expect((await post(t, signedInit(receivedEvent()))).status).toBe(500)
-    vi.stubEnv('RESEND_WEBHOOK_SECRET', 'whsec_short')
+    vi.stubEnv('RESEND_WEBHOOK_SECRET', SHORT_SECRET)
     expect((await post(t, signedInit(receivedEvent()))).status).toBe(500)
   })
 

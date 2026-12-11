@@ -17,7 +17,7 @@ export type SvixCheck = {
   toleranceSeconds: number
 }
 
-const SECRET_PREFIX = 'whsec_'
+const WHSEC_PREFIX = 'whsec_'
 const TIMESTAMP = /^\d{1,12}$/
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
 const MAX_SIGNATURES = 10
@@ -32,7 +32,7 @@ function decodeBase64(text: string): Uint8Array<ArrayBuffer> | null {
 }
 
 function secretBytes(secret: string): Uint8Array<ArrayBuffer> | null {
-  const raw = secret.startsWith(SECRET_PREFIX) ? secret.slice(SECRET_PREFIX.length) : secret
+  const raw = secret.startsWith(WHSEC_PREFIX) ? secret.slice(WHSEC_PREFIX.length) : secret
   const bytes = decodeBase64(raw)
   return bytes === null || bytes.length < 16 ? null : bytes
 }
