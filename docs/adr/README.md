@@ -31,3 +31,4 @@ One file holds one decision. Name it `NNNN-short-title.md`. Copy `0000-template.
 | 0019 | Lighthouse budget and pull request comment   |
 | 0021 | Personal data inventory with a coverage test |
 | 0022 | One production environment                   |
+| 0023 | TanStack Start on Nitro with a nonce CSP     |

@@ -1,0 +1,50 @@
+import { createMiddleware } from '@tanstack/react-start'
+import { clientEnv } from './env.ts'
+
+const NONCE_BYTES = 16
+const NO_STORE = 'private, no-store'
+
+export function generateNonce(): string {
+  return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(NONCE_BYTES))))
+}
+
+export function convexHost(url: string | undefined): string | null {
+  if (!url) return null
+  try {
+    const parsed = new URL(url)
+    return parsed.protocol === 'https:' ? parsed.host : null
+  } catch {
+    return null
+  }
+}
+
+export function buildCsp(convexUrl: string | undefined, nonce: string): string {
+  const host = convexHost(convexUrl)
+  const connect = ["'self'", ...(host ? [`https://${host}`, `wss://${host}`] : [])]
+  const directives: [string, string[]][] = [
+    ['default-src', ["'self'"]],
+    ['script-src', ["'self'", `'nonce-${nonce}'`]],
+    ['style-src', ["'self'"]],
+    ['img-src', ["'self'", 'data:']],
+    ['font-src', ["'self'"]],
+    ['connect-src', connect],
+    ['worker-src', ["'self'"]],
+    ['object-src', ["'none'"]],
+    ['base-uri', ["'self'"]],
+    ['form-action', ["'self'"]],
+    ['frame-ancestors', ["'none'"]],
+  ]
+  return directives.map(([name, values]) => [name, ...values].join(' ')).join('; ')
+}
+
+export function applySecurity(response: Response, convexUrl: string | undefined, nonce: string) {
+  response.headers.set('content-security-policy', buildCsp(convexUrl, nonce))
+  if (!response.headers.has('cache-control')) response.headers.set('cache-control', NO_STORE)
+}
+
+export const securityMiddleware = createMiddleware({ type: 'request' }).server(async ({ next }) => {
+  const nonce = generateNonce()
+  const result = await next({ context: { nonce } })
+  applySecurity(result.response, clientEnv.convexUrl, nonce)
+  return result
+})

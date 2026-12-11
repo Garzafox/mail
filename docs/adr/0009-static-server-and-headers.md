@@ -1,6 +1,6 @@
 # 0009. Static server and security headers
 
-Status: accepted
+Status: superseded by 0023
 Date: 2026-12-01
 
 ## Context

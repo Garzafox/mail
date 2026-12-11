@@ -34,8 +34,8 @@ const FILES = [
   {
     category: 'shared',
     pattern: [
-      'src/main.tsx',
-      'src/router.ts',
+      'src/router.tsx',
+      'src/start.ts',
       'src/router.test.tsx',
       'src/routeTree.gen.ts',
       'src/vite-env.d.ts',
@@ -144,6 +144,7 @@ const PROJECT_PLUGIN = {
 export default defineConfig(
   globalIgnores([
     'dist',
+    '.output',
     'coverage',
     'playwright-report',
     'test-results',

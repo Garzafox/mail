@@ -12,7 +12,7 @@ Use this skill to prove a change. Run the app, drive the changed flow like a use
 1. Run `pnpm install`.
 2. Run `pnpm run check`. All checks must pass before you drive the app.
 3. Run `pnpm run build`.
-4. Start the server: `PORT=4173 APP_ENV=local node server/server.ts`. Run it in the background.
+4. Start the server: `PORT=4173 APP_ENV=local node .output/server/index.mjs`. Run it in the background.
 5. Wait until `curl -fsS http://localhost:4173/healthz` answers.
 6. Drive the changed flow with Playwright or the browser tool. Use a test account. Never use data of a real person.
 7. Take screenshots at 375, 768 and 1280 px, in light and dark mode. Use `page.emulateMedia({ colorScheme })`.

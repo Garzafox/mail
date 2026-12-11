@@ -21,7 +21,7 @@ Each module has a pure `parse*` function. A test gives it a plain object. The `l
 
 ### Node module
 
-`server/server.ts` calls `loadServerConfig()` before it opens a port. A bad value stops the process with exit code 1. The message lists every problem. The message has variable names and reasons. It never has a value.
+`server/routes/healthz.ts` calls `loadServerConfig()` when the server loads the route. A bad value stops the process. The message lists every problem. The message has variable names and reasons. It never has a value.
 
 ### Convex module
 
