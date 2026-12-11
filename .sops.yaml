@@ -1,7 +1,7 @@
 keys:
-  - &owner PLACEHOLDER_AGE_KEY_OWNER_MACHINE_SEE_ISSUE_17
-  - &offline PLACEHOLDER_AGE_KEY_OFFLINE_COPY_SEE_ISSUE_17
-  - &ci_prod PLACEHOLDER_AGE_KEY_CI_PRODUCTION_SEE_ISSUE_17
+  - &owner age10wwsmzm9zad32j78t0z2z9ecvhffn2ye0yttjgrdc7c75xgwfvuscwl84d
+  - &offline age1xt73pmswk02h5tnuj2muwpt85y4n2g4pk0g8mu0jqkcx7ycdyqqshy9vst
+  - &ci_prod age1h8k53k7yz24mmq2wjwplktjz5xrftugr2qcnxxt45s576fr59gesrhdpvp
 
 creation_rules:
   - path_regex: ^secrets/prod\.enc\.yaml$
