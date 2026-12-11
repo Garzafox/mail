@@ -5,7 +5,7 @@ import { read, repoFiles } from './helpers.ts'
 const BUILDER = /export const (\w+) = (\w+)\(/g
 const RAW_BUILDERS = ['query', 'mutation', 'action']
 const PUBLIC_BUILDERS = ['publicQuery', 'publicMutation', 'publicAction']
-const GUARDED_BUILDERS = ['authedQuery', 'authedMutation', 'authedAction']
+const GUARDED_BUILDERS = ['authedQuery', 'authedMutation', 'authedAction', 'allowedQuery']
 const INTERNAL_BUILDERS = ['internalQuery', 'internalMutation', 'internalAction']
 
 type Found = { id: string; builder: string; file: string }
