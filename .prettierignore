@@ -7,3 +7,6 @@ src/routeTree.gen.ts
 pnpm-lock.yaml
 playwright-report
 test-results
+
+# SOPS ciphertext: a reformat breaks the MAC.
+secrets/
