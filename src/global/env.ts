@@ -1,10 +1,10 @@
 import { z } from './zod.ts'
 
 const schema = z.object({
-  VITE_CONVEX_URL: z.url().optional(),
-  VITE_CONVEX_SITE_URL: z.url({ protocol: /^https?$/ }).optional(),
-  VITE_SITE_URL: z.url({ protocol: /^https?$/ }).optional(),
-  VITE_GIT_SHA: z.string().optional(),
+  VITE_CONVEX_URL: z.optional(z.url()),
+  VITE_CONVEX_SITE_URL: z.optional(z.url({ protocol: /^https?$/ })),
+  VITE_SITE_URL: z.optional(z.url({ protocol: /^https?$/ })),
+  VITE_GIT_SHA: z.optional(z.string()),
 })
 
 export type ClientEnv = Readonly<{
