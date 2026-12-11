@@ -1,6 +1,7 @@
 import { ConvexError } from 'convex/values'
 import type { Id } from '../../../convex/_generated/dataModel'
 import { MAIL_LIMITS } from '../../../convex/lib/mailLimits'
+import type { DeliveryStatus } from '../../global/DeliveryBadge.tsx'
 import { z } from '../../global/zod.ts'
 
 export type RecipientField = 'to' | 'cc' | 'bcc'
@@ -30,7 +31,7 @@ export type SendPayload = Draft &
   }>
 
 export type DeliveryView = Readonly<{
-  deliveryStatus: 'queued' | 'sent' | 'delivered' | 'bounced' | 'complained' | 'failed'
+  deliveryStatus: DeliveryStatus
   deliveryError: string | null
 }>
 
@@ -40,7 +41,7 @@ export const ATTACHMENT_LIMIT_BYTES = MAIL_LIMITS.outgoingAttachmentBytes
 export const ATTACHMENT_LIMIT_COUNT = MAIL_LIMITS.attachmentsPerMessage
 export const RECIPIENT_LIMIT = MAIL_LIMITS.recipientsPerField
 
-const Address = z.string().trim().toLowerCase().pipe(z.email())
+const Address = z.pipe(z.string().check(z.trim(), z.toLowerCase()), z.email())
 
 const SEPARATORS = /[\s,;]+/
 
@@ -124,17 +125,8 @@ export function errorText(error: unknown): string {
   return (code === null ? undefined : ERROR_TEXT[code]) ?? UNKNOWN_ERROR
 }
 
-export const STATUS_TEXT: Readonly<Record<DeliveryView['deliveryStatus'], string>> = {
-  queued: 'Queued',
-  sent: 'Sent',
-  delivered: 'Delivered',
-  bounced: 'Bounced',
-  complained: 'Marked as spam',
-  failed: 'Not sent',
-}
-
 export const StorageIdSchema = z.object({
-  storageId: z.string().min(1).pipe(z.custom<Id<'_storage'>>()),
+  storageId: z.pipe(z.string().check(z.minLength(1)), z.custom<Id<'_storage'>>()),
 })
 
 export function newSendKey(): string {

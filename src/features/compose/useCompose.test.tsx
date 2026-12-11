@@ -12,8 +12,8 @@ vi.mock('convex/react', () => ({ useQuery, useMutation }))
 
 const { useInitialDraft, useSendMail, useSendStatus, useUpload } = await import('./useCompose.ts')
 
-const messageId = z.string().pipe(z.custom<Id<'messages'>>()).parse('m1')
-const storageId = z.string().pipe(z.custom<Id<'_storage'>>()).parse('s1')
+const messageId = z.pipe(z.string(), z.custom<Id<'messages'>>()).parse('m1')
+const storageId = z.pipe(z.string(), z.custom<Id<'_storage'>>()).parse('s1')
 const TARGET = { messageDocId: messageId, mode: 'replyAll' } as const
 
 const PAYLOAD: SendPayload = {

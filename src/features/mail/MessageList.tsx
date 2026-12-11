@@ -1,6 +1,7 @@
 import { Button } from 'react-aria-components/Button'
 import { ListBox, ListBoxItem } from 'react-aria-components/ListBox'
 import { cssClass } from '../../global/cssClass.ts'
+import { DeliveryBadge, STATUS_TEXT } from '../../global/DeliveryBadge.tsx'
 import { formatWhen, senderLabel } from './format.ts'
 import styles from './MessageList.module.css'
 import { FOLDER_LABELS, type Folder, type ListState, type MessageSummary } from './types.ts'
@@ -12,6 +13,12 @@ const EMPTY_TEXT: Readonly<Record<Folder, string>> = {
   sent: 'You have sent no mail yet.',
   archive: 'The archive is empty.',
   trash: 'The trash is empty. The app deletes mail 30 days after you move it here.',
+}
+
+function statusText(item: MessageSummary): string {
+  return item.direction === 'outbound' && item.deliveryStatus !== undefined
+    ? `. ${STATUS_TEXT[item.deliveryStatus]}`
+    : ''
 }
 
 type Props = Readonly<{
@@ -49,7 +56,7 @@ export function MessageList({ folder, state, currentThreadId, onOpen, now, zone 
           <ListBoxItem
             id={item.key}
             className={c('item')}
-            textValue={`${item.isRead ? '' : 'Unread. '}${senderLabel(item)}. ${item.subject}`}
+            textValue={`${item.isRead ? '' : 'Unread. '}${senderLabel(item)}. ${item.subject}${statusText(item)}`}
             data-unread={item.isRead ? undefined : ''}
             data-current={item.threadId === currentThreadId ? '' : undefined}
           >
@@ -63,6 +70,11 @@ export function MessageList({ folder, state, currentThreadId, onOpen, now, zone 
             {item.attachmentCount > 0 ? (
               <span className={c('clip')}>
                 {String(item.attachmentCount)} attachment{item.attachmentCount === 1 ? '' : 's'}
+              </span>
+            ) : null}
+            {item.direction === 'outbound' && item.deliveryStatus !== undefined ? (
+              <span className={c('status')}>
+                <DeliveryBadge status={item.deliveryStatus} />
               </span>
             ) : null}
           </ListBoxItem>

@@ -12,14 +12,14 @@ import {
 } from '../../features/compose/index.ts'
 import { z } from '../../global/zod.ts'
 
-const MessageDocId = z
-  .string()
-  .regex(/^[A-Za-z0-9_-]{1,64}$/)
-  .pipe(z.custom<Id<'messages'>>())
+const MessageDocId = z.pipe(
+  z.string().check(z.regex(/^[A-Za-z0-9_-]{1,64}$/)),
+  z.custom<Id<'messages'>>(),
+)
 
 const Search = z.object({
-  reply: MessageDocId.optional().catch(undefined),
-  mode: z.enum(['reply', 'replyAll']).optional().catch(undefined),
+  reply: z.catch(z.optional(MessageDocId), undefined),
+  mode: z.catch(z.optional(z.enum(['reply', 'replyAll'])), undefined),
 })
 
 export const Route = createFileRoute('/_authed/compose')({

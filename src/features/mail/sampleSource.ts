@@ -56,6 +56,7 @@ function summaryOf(row: SampleRow): MessageSummary {
     sortAt: m.sortAt,
     isRead: m.isRead,
     attachmentCount: m.attachments.length,
+    ...(row.deliveryStatus === undefined ? {} : { deliveryStatus: row.deliveryStatus }),
   }
 }
 

@@ -57,12 +57,14 @@ const SampleMailFolderChar123ThreadIdChar125Route =
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
   '/sign-in': typeof SignInRoute
+  '/compose': typeof AuthedComposeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/mail/$folder/{-$threadId}': typeof AuthedMailFolderChar123ThreadIdChar125Route
   '/sample/mail/$folder/{-$threadId}': typeof SampleMailFolderChar123ThreadIdChar125Route
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
+  '/compose': typeof AuthedComposeRoute
   '/': typeof AuthedIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/mail/$folder/{-$threadId}': typeof AuthedMailFolderChar123ThreadIdChar125Route
@@ -72,6 +74,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
   '/sign-in': typeof SignInRoute
+  '/_authed/compose': typeof AuthedComposeRoute
   '/_authed/': typeof AuthedIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_authed/mail/$folder/{-$threadId}': typeof AuthedMailFolderChar123ThreadIdChar125Route
@@ -82,12 +85,14 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/sign-in'
+    | '/compose'
     | '/api/auth/$'
     | '/mail/$folder/{-$threadId}'
     | '/sample/mail/$folder/{-$threadId}'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/sign-in'
+    | '/compose'
     | '/'
     | '/api/auth/$'
     | '/mail/$folder/{-$threadId}'
@@ -96,6 +101,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_authed'
     | '/sign-in'
+    | '/_authed/compose'
     | '/_authed/'
     | '/api/auth/$'
     | '/_authed/mail/$folder/{-$threadId}'

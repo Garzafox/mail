@@ -1,5 +1,5 @@
 export { ComposeForm } from './ComposeForm.tsx'
-export { DeliveryBadge, SentPanel } from './DeliveryStatus.tsx'
+export { SentPanel } from './DeliveryStatus.tsx'
 export type { ReplyMode } from './composeModel.ts'
 export {
   useInitialDraft,

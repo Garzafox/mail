@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { DeliveryBadge, SentPanel } from './DeliveryStatus.tsx'
+import { DeliveryBadge } from '../../global/DeliveryBadge.tsx'
+import { SentPanel } from './DeliveryStatus.tsx'
 
 afterEach(cleanup)
 
