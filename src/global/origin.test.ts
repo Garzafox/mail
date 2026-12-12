@@ -30,11 +30,32 @@ describe('originAllowed', () => {
     ).toBe(true)
     expect(originAllowed(request('POST', SITE, 'http://localhost:4173/x'), undefined)).toBe(false)
   })
+  it('uses the scheme that the TLS proxy forwards when no site origin is set', () => {
+    const behindProxy = (origin: string, proto?: string) =>
+      new Request('http://staging.mail.example.test/api/auth/sign-in/social', {
+        method: 'POST',
+        headers: { origin, ...(proto === undefined ? {} : { 'x-forwarded-proto': proto }) },
+      })
+    expect(
+      originAllowed(behindProxy('https://staging.mail.example.test', 'https'), undefined),
+    ).toBe(true)
+    expect(
+      originAllowed(behindProxy('https://staging.mail.example.test', 'https,http'), undefined),
+    ).toBe(true)
+    expect(originAllowed(behindProxy('http://staging.mail.example.test', 'https'), undefined)).toBe(
+      false,
+    )
+    expect(originAllowed(behindProxy('https://evil.example.test', 'https'), undefined)).toBe(false)
+    expect(originAllowed(behindProxy('https://staging.mail.example.test', 'ftp'), undefined)).toBe(
+      false,
+    )
+    expect(originAllowed(behindProxy('https://staging.mail.example.test'), undefined)).toBe(false)
+  })
 })
 
 describe('expectedOrigin', () => {
   it('prefers the site origin', () => {
-    expect(expectedOrigin('http://internal:3000/x', SITE)).toBe(SITE)
+    expect(expectedOrigin(new Request('http://internal:3000/x'), SITE)).toBe(SITE)
   })
 })
 

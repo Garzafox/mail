@@ -52,14 +52,18 @@ export function applySecurity(
   convexUrl: string | undefined,
   nonce: string,
   convexSiteUrl?: string,
-) {
-  response.headers.set('content-security-policy', buildCsp(convexUrl, nonce, convexSiteUrl))
-  if (!response.headers.has('cache-control')) response.headers.set('cache-control', NO_STORE)
+): Response {
+  const secured = new Response(response.body, response)
+  secured.headers.set('content-security-policy', buildCsp(convexUrl, nonce, convexSiteUrl))
+  if (!secured.headers.has('cache-control')) secured.headers.set('cache-control', NO_STORE)
+  return secured
 }
 
 export const securityMiddleware = createMiddleware({ type: 'request' }).server(async ({ next }) => {
   const nonce = generateNonce()
   const result = await next({ context: { nonce } })
-  applySecurity(result.response, clientEnv.convexUrl, nonce, clientEnv.convexSiteUrl)
-  return result
+  return {
+    ...result,
+    response: applySecurity(result.response, clientEnv.convexUrl, nonce, clientEnv.convexSiteUrl),
+  }
 })
