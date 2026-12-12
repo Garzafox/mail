@@ -43,6 +43,8 @@ This file holds the domain terms of the project. Use these terms in code, issues
 | Staging                 | The second environment at `staging.mail.gggfox.com`. Each push to `main` deploys there after CI. It has its own Convex deployment.                                                   | Test server, preprod   |
 | Promote                 | Deploy a commit of `main` to an environment with `promote-staging.yml` or `promote-production.yml`. No branch moves.                                                                 | Ship, push to prod     |
 | Health gate             | The script `.github/scripts/health-gate.sh`. It waits until `/healthz` reports the new commit, then checks the CSP.                                                                  | Smoke check            |
+| Fake login              | A sign-in for the allowed account without Google. It works only on a local or CI backend when `E2E_FAKE_LOGIN=1`. The E2E mail flow uses it.                                         | Dev login, backdoor    |
+| Local seed              | The internal action `e2eSeed:seed`. It puts one fake thread in a local or CI backend. It does nothing when the fake login is off.                                                    | Fixture load           |
 
 ## Rules
 

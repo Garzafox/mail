@@ -2,7 +2,17 @@ import { ConvexError } from 'convex/values'
 import { emailOf, type Email } from './brand'
 import { convexEnv } from './env'
 
-export type IdentityClaims = Readonly<{ email?: unknown; emailVerified?: unknown }>
+export const EMAIL_VERIFIED_CLAIM = 'email_verified'
+
+export type IdentityClaims = Readonly<{
+  email?: unknown
+  emailVerified?: unknown
+  [EMAIL_VERIFIED_CLAIM]?: unknown
+}>
+
+function isVerified(identity: IdentityClaims): boolean {
+  return identity.emailVerified === true || identity[EMAIL_VERIFIED_CLAIM] === true
+}
 
 export function isAllowedAccount(sessionEmail: unknown, allowed: Email | undefined): boolean {
   if (allowed === undefined) return false
@@ -10,7 +20,7 @@ export function isAllowedAccount(sessionEmail: unknown, allowed: Email | undefin
 }
 
 export function isAllowedIdentity(identity: IdentityClaims, allowed: Email | undefined): boolean {
-  return identity.emailVerified === true && isAllowedAccount(identity.email, allowed)
+  return isVerified(identity) && isAllowedAccount(identity.email, allowed)
 }
 
 export function requireAllowedAccount(identity: IdentityClaims): void {

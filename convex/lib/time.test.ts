@@ -9,6 +9,7 @@ import {
   isRealIsoDay,
   MINUTE_MS,
   msOfMoment,
+  dateOf,
   nowMs,
   plainDayOf,
   shiftDayIso,
@@ -134,5 +135,11 @@ describe('ageOn', () => {
     expect(ageOn('nope', '2025-01-01')).toBe(-1)
     expect(ageOn('2000-01-01', 'nope')).toBe(-1)
     expect(ageOn('2030-01-01', '2025-01-01')).toBe(-1)
+  })
+})
+
+describe('dateOf', () => {
+  it('turns epoch milliseconds into a Date for a library that needs one', () => {
+    expect(dateOf(NOON_UTC).getTime()).toBe(NOON_UTC)
   })
 })

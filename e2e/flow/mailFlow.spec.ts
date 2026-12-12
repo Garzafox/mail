@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test'
+
+const SEED_SUBJECT = 'Plans for the local test'
+const SEED_BODY = 'This message comes from the local seed. It is not real mail.'
+const FAKE_SIGN_IN = 'Sign in with the local test account'
+const SEND_OFF = 'Sending is off for now. Your message is not sent.'
+
+test('the owner signs in, reads a seeded thread and cannot send while sending is off', async ({
+  page,
+}) => {
+  await page.goto('/sign-in')
+  await page.getByRole('button', { name: FAKE_SIGN_IN }).click()
+  await expect(page).toHaveURL(/\/mail\/inbox$/)
+
+  const list = page.getByRole('listbox', { name: 'Inbox messages' })
+  await expect(list).toBeVisible()
+  await list.getByRole('option', { name: new RegExp(SEED_SUBJECT) }).click()
+  await expect(page.getByRole('heading', { level: 2, name: SEED_SUBJECT })).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: /Message from sender@example\.test/ }).getByText(SEED_BODY),
+  ).toBeVisible()
+
+  await page.goto('/compose')
+  await expect(page.getByRole('heading', { level: 1, name: 'New message' })).toBeVisible()
+  const to = page.getByLabel('To', { exact: true })
+  await to.fill('friend@example.test')
+  await to.press('Enter')
+  await page.getByRole('textbox', { name: 'Subject' }).fill('A reply from the local test')
+  await page.getByRole('textbox', { name: 'Message' }).fill('This text stays in the local backend.')
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.getByRole('alert')).toHaveText(SEND_OFF)
+
+  const signOut = page.getByRole('button', { name: 'Sign out' })
+  if ((await signOut.count()) > 0) {
+    await signOut.click()
+    await expect(page).toHaveURL(/\/sign-in$/)
+  }
+})
+
+test('a visitor without the session cookie still goes to the sign-in page', async ({ page }) => {
+  await page.goto('/mail/inbox')
+  await expect(page).toHaveURL(/\/sign-in$/)
+})

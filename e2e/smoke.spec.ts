@@ -9,6 +9,17 @@ test('a signed-out visitor goes from the home page to the sign-in page', async (
   await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeEnabled()
 })
 
+test('a build without the local switch has no fake login', async ({ page, request }) => {
+  await page.goto('/sign-in')
+  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /local test account/ })).toHaveCount(0)
+  const response = await request.post('/api/auth/fake-login', {
+    headers: { origin: new URL(page.url()).origin, 'content-type': 'application/json' },
+    data: {},
+  })
+  expect(response.status()).toBe(404)
+})
+
 test('the server sends a signed-out visitor to the sign-in page', async ({ request }) => {
   const response = await request.get('/', { maxRedirects: 0 })
   expect(response.status()).toBe(307)

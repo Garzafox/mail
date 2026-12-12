@@ -1,5 +1,6 @@
 import { createMiddleware } from '@tanstack/react-start'
 import { clientEnv } from './env.ts'
+import { isLoopbackUrl } from './fakeLoginGuard.ts'
 import { FRAME_CSS_HASH } from './mailFrame.ts'
 
 const NONCE_BYTES = 16
@@ -19,6 +20,13 @@ export function convexHost(url: string | undefined): string | null {
   }
 }
 
+export function localConvexOrigins(url: string | undefined, socket: boolean): string[] {
+  if (url === undefined || !isLoopbackUrl(url)) return []
+  const parsed = new URL(url)
+  if (parsed.protocol !== 'http:') return []
+  return socket ? [`http://${parsed.host}`, `ws://${parsed.host}`] : [`http://${parsed.host}`]
+}
+
 export function buildCsp(
   convexUrl: string | undefined,
   nonce: string,
@@ -30,6 +38,8 @@ export function buildCsp(
     "'self'",
     ...(host ? [`https://${host}`, `wss://${host}`] : []),
     ...(siteHost ? [`https://${siteHost}`] : []),
+    ...localConvexOrigins(convexUrl, true),
+    ...localConvexOrigins(convexSiteUrl, false),
   ]
   const directives: [string, string[]][] = [
     ['default-src', ["'self'"]],

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { FRAME_CSS, FRAME_CSS_HASH } from './mailFrame.ts'
-import { applySecurity, buildCsp, convexHost, generateNonce } from './security.ts'
+import {
+  applySecurity,
+  buildCsp,
+  convexHost,
+  generateNonce,
+  localConvexOrigins,
+} from './security.ts'
 
 const NONCE = 'dGVzdC1ub25jZS0xMjM0'
 
@@ -18,6 +24,25 @@ describe('generateNonce', () => {
     const first = generateNonce()
     expect(first).toMatch(/^[A-Za-z0-9+/]{22}==$/)
     expect(generateNonce()).not.toBe(first)
+  })
+})
+
+describe('localConvexOrigins', () => {
+  it('allows plain http and ws only for a local backend', () => {
+    expect(localConvexOrigins('http://127.0.0.1:3210', true)).toEqual([
+      'http://127.0.0.1:3210',
+      'ws://127.0.0.1:3210',
+    ])
+    expect(localConvexOrigins('http://localhost:3211', false)).toEqual(['http://localhost:3211'])
+    expect(localConvexOrigins('http://a.convex.cloud', true)).toEqual([])
+    expect(localConvexOrigins('https://localhost:3210', true)).toEqual([])
+    expect(localConvexOrigins(undefined, true)).toEqual([])
+  })
+
+  it('puts a local backend in connect-src', () => {
+    expect(buildCsp('http://127.0.0.1:3210', NONCE, 'http://127.0.0.1:3211')).toContain(
+      "connect-src 'self' http://127.0.0.1:3210 ws://127.0.0.1:3210 http://127.0.0.1:3211;",
+    )
   })
 })
 

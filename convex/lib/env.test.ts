@@ -14,6 +14,7 @@ describe('convex env', () => {
       appEnv: undefined,
       siteUrl: 'https://mail.gggfox.com',
       allowedEmail: undefined,
+      fakeLogin: false,
       secrets: {},
       flags: {},
     })
@@ -49,6 +50,12 @@ describe('convex env', () => {
       FLAG_KILL_HELLO_READ_FROM_DB: '1',
       FLAG_SET_HELLO_READ_FROM_DB: 'false',
     })
+  })
+
+  it('reads the fake login switch only from the value 1', () => {
+    expect(parseConvexEnv({ E2E_FAKE_LOGIN: '1' }).fakeLogin).toBe(true)
+    expect(parseConvexEnv({ E2E_FAKE_LOGIN: '' }).fakeLogin).toBe(false)
+    expect(() => parseConvexEnv({ E2E_FAKE_LOGIN: 'yes' })).toThrow(/E2E_FAKE_LOGIN/)
   })
 
   it('treats an empty value as missing', () => {
@@ -131,6 +138,7 @@ describe('convex env on the Convex V8 runtime', () => {
       siteUrl: 'https://mail.gggfox.com',
       allowedEmail: 'owner@example.test',
       mailFrom: undefined,
+      fakeLogin: false,
       secrets: { BETTER_AUTH_SECRET: 'example-auth-secret' },
       flags: { FLAG_KILL_HELLO_READ_FROM_DB: '1' },
     })

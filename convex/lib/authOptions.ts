@@ -2,6 +2,7 @@ import type { BetterAuthOptions, BetterAuthRateLimitStorage } from 'better-auth'
 import { bucketOf } from '../rules/authRateLimit'
 import { decideSignIn, GOOGLE_PROVIDER, type SignInAction } from '../rules/signIn'
 import type { ConvexEnv } from './env'
+import { fakeLoginPlugins } from './fakeLogin'
 import { HOUR_MS } from './time'
 import { scrub, type Sink, withWideEvent } from './wideEvent'
 
@@ -141,5 +142,6 @@ export function buildAuthOptions(input: AuthOptionsInput) {
     },
     logger: authLogger(sink),
     telemetry: { enabled: false },
+    plugins: fakeLoginPlugins(env),
   } satisfies BetterAuthOptions
 }
