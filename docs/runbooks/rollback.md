@@ -72,6 +72,8 @@ The deploy jobs fail, red, until these steps are done. The run shows an error wi
 
 ### Production
 
+The wizard `scripts/owner-setup-mail-production.sh` guides most of these steps. See `docs/runbooks/production-release.md`.
+
 1. Issue #20: add the DNS A record `mail` to the Dokploy server.
 2. Issue #21: in Dokploy, create the application for production. Use the Docker provider, with auto deploy off. Add the domain `mail.gggfox.com` with Let's Encrypt, port 3000. Set a memory limit of 512 MB.
 3. In Dokploy, make an API key. Copy the application ID of the app.
