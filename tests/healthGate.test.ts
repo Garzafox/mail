@@ -111,7 +111,11 @@ describe('health-gate.sh', () => {
   })
 
   it('goes red and names the page when a smoke page is not 200', async () => {
-    const url = await serve({ '/healthz': health(SHA), '/sign-in': page, '/about': { status: 500 } })
+    const url = await serve({
+      '/healthz': health(SHA),
+      '/sign-in': page,
+      '/about': { status: 500 },
+    })
     const { code, out } = await gate(url, { SMOKE_PATHS: '/sign-in /about' })
     expect(code).not.toBe(0)
     expect(out).toContain('/about answered 500')
