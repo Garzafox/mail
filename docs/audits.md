@@ -104,3 +104,20 @@ Audit the threats of <change> in the mail app. Work read-only.
 6. For each finding, give the severity, the evidence and the smallest fix. Write "no finding worth doing" when you find none.
 7. Open one agent-scoped issue for each real finding. Add a Mermaid diagram or a table. Label it found-by:threat-audit.
 ```
+
+### Threat audit log
+
+Add one row for each run. Put the full findings in the issues.
+
+| Date       | Scope                                           | Commit    | Findings                                                                                                                                    |
+| ---------- | ----------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-12 | All entry points after #10, #11, #12, #41 (#63) | `0b82a41` | #60 (low): a large body loads from a Convex file URL with no check on each request. #61: no sign-out control. #62: no repeatable TLS check. |
+
+The run of 2026-12-12 also checked these threats and found no finding worth doing:
+
+1. Hostile mail HTML: DOMPurify, an iframe with `sandbox` and a strict CSP (`src/features/mail/sanitizeHtml.test.ts`, `src/features/mail/HtmlFrame.test.tsx`).
+2. A forged, old or duplicate webhook: Svix signature, 5 minute window, replay guard by `svix-id` (`convex/inbound.test.ts`, `convex/rules/svixSignature.test.ts`).
+3. An attachment that the browser could run: `application/octet-stream`, `nosniff`, sandbox CSP (`convex/http.test.ts`).
+4. A send that floods: kill switch, send limits, send key (`convex/compose.test.ts`, `convex/rules/sendQuota.test.ts`).
+5. Another Google identity: the sign-in check refuses an unverified or other address (`convex/rules/signIn.test.ts`).
+6. The thread key in the URL is the root `Message-ID`. It can hold the domain of the sender. `Referrer-Policy` keeps the path inside the app, so this is accepted.
