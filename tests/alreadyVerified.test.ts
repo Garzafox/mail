@@ -138,6 +138,6 @@ describe('main-red job in ci.yml', () => {
   it('watches every blocking job and can write issues', () => {
     expect(job).toContain('issues: write')
     expect(job).toContain("github.event_name == 'push'")
-    expect(job).toContain('needs: [verify, e2e, secrets, semgrep]')
+    expect(job).toContain('needs: [verify, e2e, e2e-flow, secrets, semgrep]')
   })
 })

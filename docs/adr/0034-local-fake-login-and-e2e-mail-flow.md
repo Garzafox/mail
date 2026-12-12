@@ -27,7 +27,7 @@ The main mail flow needs a signed-in owner. Google sign-in cannot run in a test.
 ## Consequences
 
 1. An agent can prove the signed-in flow on a laptop with no Google client and no cloud deployment.
-2. The flow does not run in CI yet. A later change adds a CI job. That change touches `.github/`, so the owner merges it.
+2. The CI job `e2e-flow` in `.github/workflows/ci.yml` runs the flow on each code change. It has a job limit of 15 minutes and a step limit of 10 minutes. It caches the Convex backend binary and the Chromium browser. The `main-red` job watches it.
 3. A deployed environment cannot turn the fake login on by one mistake. It needs a local `APP_ENV`, a loopback `SITE_URL` and the variable at the same time, and a deployed `SITE_URL` is never a loopback host.
 4. Checks:
    - `convex/rules/fakeLogin.test.ts` tests each mode of the rule.
@@ -35,4 +35,5 @@ The main mail flow needs a signed-in owner. Google sign-in cannot run in a test.
    - `tests/fakeLoginBuild.test.ts` loads `vite.config.ts` and proves that a staging, production or cloud build with `VITE_FAKE_LOGIN` fails.
    - `e2e/smoke.spec.ts` proves that the CI build has no fake login button and that `POST /api/auth/fake-login` answers 404.
    - `convex/lib/allowedAccount.test.ts` tests the `email_verified` claim.
+   - `tests/e2eFlowWorkflow.test.ts` checks the limits, the caches and the pinned actions of the CI job.
    - `e2e/flow/mailFlow.spec.ts` signs in, opens the seeded thread and tries to send while `mail.send` is off.
