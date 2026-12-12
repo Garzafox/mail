@@ -1,0 +1,63 @@
+name: Promote to production
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit of main to release. Empty means the commit that staging serves. Give an older commit to roll back.
+        type: string
+        required: false
+        default: ''
+      convex:
+        description: Deploy the Convex functions too. Turn off for a rollback of the image only.
+        type: boolean
+        default: true
+
+concurrency:
+  group: promote-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: Resolve the commit
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: promote-production-resolve
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - name: Pick the commit
+        id: sha
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          sha="$INPUT_SHA"
+          if [ -z "$sha" ]; then
+            sha="$(curl -fsS --max-time 10 https://staging.mail.gggfox.com/healthz | jq -r '.sha // empty' || true)"
+            echo "Staging serves ${sha:-nothing}."
+          fi
+          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error title=Promote::No full commit SHA. Give the sha input, or make staging serve a commit."
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Production
+    needs: resolve
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: production
+      sha: ${{ needs.resolve.outputs.sha }}
+      convex: ${{ inputs.convex }}

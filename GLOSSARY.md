@@ -40,6 +40,9 @@ This file holds the domain terms of the project. Use these terms in code, issues
 | Delivery status         | The state of a sent message: `queued`, `sent`, `delivered`, `bounced`, `complained` or `failed`. Resend events move it forward, never back.                                          | Send state             |
 | Sender address          | The address in `MAIL_FROM`. Each sent message uses it as `From`. It is not the allowed account.                                                                                      | From address           |
 | Reply all               | A reply to the sender and to each `To` and `Cc` address of the parent, without the own addresses.                                                                                    | Reply to everyone      |
+| Staging                 | The second environment at `staging.mail.gggfox.com`. Each push to `main` deploys there after CI. It has its own Convex deployment.                                                   | Test server, preprod   |
+| Promote                 | Deploy a commit of `main` to an environment with `promote-staging.yml` or `promote-production.yml`. No branch moves.                                                                 | Ship, push to prod     |
+| Health gate             | The script `.github/scripts/health-gate.sh`. It waits until `/healthz` reports the new commit, then checks the CSP.                                                                  | Smoke check            |
 
 ## Rules
 

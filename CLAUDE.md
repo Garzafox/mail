@@ -36,7 +36,7 @@ This repository is the mail app for mail.gggfox.com. It is a single-user web app
 2. Store secrets only as SOPS ciphertext in `secrets/`. Never read, print or create a real secret or an age private key. If a step needs one, open an issue for the owner.
 3. Use plain CSS modules. Do not use Tailwind. Use React Aria Components only for hard widgets: dialog, menu, combobox, select, tooltip and list.
 4. Use GitHub-hosted runners only. Never use a self-hosted runner. Never use `pull_request_target`.
-5. The app has one production environment. See `docs/adr/0022-one-production-environment.md`.
+5. The app has two environments: staging (`staging.mail.gggfox.com`) and production (`mail.gggfox.com`). Each push to `main` deploys to staging after CI. The owner promotes to production by hand. See `docs/adr/0032-staging-and-production-deploy.md` and `docs/runbooks/rollback.md`.
 6. Never log an address, a subject or a message body.
 
 ## Convex plan
@@ -101,6 +101,15 @@ Add a flag for each new feature that can hurt people or data: it deletes or chan
 4. Check the flag with `resolveFlag(name, env)` on the server, where the harm happens. A hidden button stops nobody.
 5. Test both values in `convex/lib/flags.test.ts`.
 6. In the pull request, write the variables that the owner sets: `FLAG_KILL_<NAME>` and `FLAG_SET_<NAME>`. Do not set a production variable yourself.
+
+### Kill switches of the mail app
+
+| Flag          | Variable                | Stops                          | Issue |
+| ------------- | ----------------------- | ------------------------------ | ----- |
+| `mail.ingest` | `FLAG_KILL_MAIL_INGEST` | The Resend webhook and ingest. | #10   |
+| `mail.send`   | `FLAG_KILL_MAIL_SEND`   | Sending mail.                  | #12   |
+
+Set the variable in the Convex environment of the deployment. `docs/runbooks/rollback.md` lists the steps.
 
 ### Kill a feature
 

@@ -38,6 +38,10 @@ The two holders, `owner` and `offline`, open every file. If the owner machine is
 | `secrets/prod.enc.yaml`    | Convex production environment (runtime)   | `owner`, `offline`, `ci_prod` |
 | `secrets/prod.ci.enc.yaml` | Deploy job in CI. Never the web container | `owner`, `offline`, `ci_prod` |
 
+The staging file `secrets/staging.ci.enc.yaml` does not exist yet. The owner adds it with the alias `ci_staging`. See "Owner setup" in `docs/runbooks/rollback.md`.
+
+The web container gets no secret. Its only variables are `APP_ENV` and `SOURCE_COMMIT`. ADR 0032 records this.
+
 ### `secrets/prod.enc.yaml`
 
 | Name                    | Use                                                          |
@@ -58,6 +62,17 @@ The two holders, `owner` and `offline`, open every file. If the owner machine is
 | `CONVEX_DEPLOY_KEY` | Key that deploys the Convex functions |
 | `DOKPLOY_API_KEY`   | Key that starts a deploy on Dokploy   |
 | `DOKPLOY_APP_ID`    | The Dokploy application to deploy     |
+
+`.github/workflows/deploy.yml` decrypts this file with the `SOPS_AGE_KEY` secret of the GitHub Environment. It gives each value only to the step that uses it.
+
+### GitHub Environments
+
+| Environment  | Secret         | Variable          | Branch |
+| ------------ | -------------- | ----------------- | ------ |
+| `production` | `SOPS_AGE_KEY` | `VITE_CONVEX_URL` | `main` |
+| `staging`    | `SOPS_AGE_KEY` | `VITE_CONVEX_URL` | `main` |
+
+`VITE_CONVEX_URL` is not a secret. The browser bundle holds it. The optional variable `VITE_CONVEX_SITE_URL` (`https://<name>.convex.site`) is public too. Attachment download needs it.
 
 ### Local development
 
@@ -108,9 +123,21 @@ The value never shows on the screen, in the shell history or in the process list
 1. Make a new value at the provider (Google, Resend, Better Auth or Dokploy).
 2. Set the new value with the steps in "Set a value".
 3. Open a pull request and merge it.
-4. Copy the new value to its runtime: the Convex production environment or the CI job. No deploy job does this yet.
+4. Copy the new value to its runtime. A value of `secrets/prod.enc.yaml` goes to the Convex environment (see "Copy the runtime secrets to Convex"). The deploy job reads `secrets/prod.ci.enc.yaml` at each run.
 5. Make sure that the app works with the new value. Use `/healthz` and a sign-in.
 6. Revoke the old value at the provider.
+
+## Copy the runtime secrets to Convex
+
+The Convex functions read the values of `secrets/prod.enc.yaml` from the Convex environment. The owner copies each value. The value goes through a pipe and never shows.
+
+1. Run this command once for each name of `secrets/prod.enc.yaml`. Change the name in both places:
+
+   ```sh
+   sops decrypt --extract '["RESEND_API_KEY"]' secrets/prod.enc.yaml | npx convex env set RESEND_API_KEY --prod
+   ```
+
+2. Run `npx convex env list --prod | cut -d= -f1`. Make sure that each name is there. The command prints the names only.
 
 ## Rotate a recipient
 
