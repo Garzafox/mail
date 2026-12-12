@@ -202,7 +202,7 @@ async function storeBodies(
       : { bodyTextFile: await storeText(ctx, plan.fileText, 'text/plain') }),
     ...(plan.fileHtml === undefined
       ? {}
-      : { bodyHtmlFile: await storeText(ctx, plan.fileHtml, 'text/html') }),
+      : { bodyHtmlFile: await storeText(ctx, plan.fileHtml, 'text/plain') }),
   }
 }
 

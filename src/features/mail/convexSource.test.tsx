@@ -96,8 +96,8 @@ describe('convexSource.useThread', () => {
               status: 'stored',
             },
           ],
-          bodyTextUrl: null,
-          bodyHtmlUrl: 'https://a.convex.cloud/f',
+          bodyTextInFile: false,
+          bodyHtmlInFile: true,
         },
       ],
     })
@@ -106,7 +106,7 @@ describe('convexSource.useThread', () => {
     expect(result.current.subject).toBe('Hello')
     expect(result.current.messages[0]).toMatchObject({
       key: 'doc1',
-      body: { text: 'Body', htmlUrl: 'https://a.convex.cloud/f' },
+      body: { text: 'Body', messageId: 'doc1', textInFile: false, htmlInFile: true },
       attachments: [{ id: 'att1', fileName: 'a.pdf' }],
     })
   })

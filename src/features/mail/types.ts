@@ -51,8 +51,9 @@ export type AttachmentView = Readonly<{
 export type MessageBody = Readonly<{
   text: string | undefined
   html: string | undefined
-  textUrl: string | null
-  htmlUrl: string | null
+  messageId: string
+  textInFile: boolean
+  htmlInFile: boolean
 }>
 
 export type MessageView = Readonly<{

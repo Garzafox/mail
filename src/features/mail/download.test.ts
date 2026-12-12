@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import { attachmentUrl, DownloadError, fetchAttachment, saveBlob } from './download.ts'
+import {
+  attachmentUrl,
+  bodyUrl,
+  DownloadError,
+  fetchAttachment,
+  fetchBody,
+  saveBlob,
+} from './download.ts'
 
 const SITE = 'https://a.convex.site'
 
@@ -26,6 +33,29 @@ describe('fetchAttachment', () => {
     await expect(fetchAttachment(SITE, 'x', null, fetchFn)).rejects.toThrow('NO_SESSION')
     await expect(fetchAttachment(SITE, 'x', 't', fetchFn)).rejects.toBeInstanceOf(DownloadError)
     expect(fetchFn).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('fetchBody', () => {
+  it('asks the body route for one part with the token and no cookies', async () => {
+    const fetchFn = vi.fn(() => Promise.resolve(new Response('text')))
+    const request = { siteUrl: SITE, messageId: 'm 1', part: 'html', token: 'tok' } as const
+    expect(bodyUrl(SITE, 'm 1', 'html')).toBe('https://a.convex.site/body?id=m+1&part=html')
+    expect(await fetchBody(request, fetchFn)).toBe('text')
+    expect(fetchFn).toHaveBeenCalledWith('https://a.convex.site/body?id=m+1&part=html', {
+      headers: { authorization: 'Bearer tok' },
+      credentials: 'omit',
+    })
+  })
+
+  it('refuses without a site url and without a token', async () => {
+    const fetchFn = vi.fn()
+    const request = { siteUrl: SITE, messageId: 'm', part: 'text', token: 't' } as const
+    await expect(fetchBody({ ...request, siteUrl: undefined }, fetchFn)).rejects.toThrow(
+      'NO_SITE_URL',
+    )
+    await expect(fetchBody({ ...request, token: null }, fetchFn)).rejects.toThrow('NO_SESSION')
+    expect(fetchFn).not.toHaveBeenCalled()
   })
 })
 
