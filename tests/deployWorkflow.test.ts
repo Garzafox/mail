@@ -68,8 +68,23 @@ describe('deploy.yml', () => {
     expect(before.join('\n')).toContain('git merge-base --is-ancestor "$DEPLOY_SHA" origin/main')
   })
 
-  it('ends with the release script that holds the health gate and the rollback', () => {
-    expect(steps.at(-1)?.run).toContain('bash .github/scripts/release.sh')
+  it('checks the Convex config by name only, before any build and any deploy', () => {
+    const check = steps.findIndex((step) => step.name === 'Check the Convex config')
+    const build = steps.findIndex((step) => step.id === 'build')
+    const convexDeploy = steps.findIndex((step) => step.run?.includes('convex deploy'))
+    const release = steps.findIndex((step) => step.run?.includes('release.sh'))
+    expect(check).toBeGreaterThan(preflightIndex)
+    for (const later of [build, convexDeploy, release]) expect(check).toBeLessThan(later)
+    expect(steps[check]?.if).toBe("steps.preflight.outputs.ready == 'true'")
+    const run = steps[check]?.run ?? ''
+    expect(run).toContain('convex env list --names-only | pnpm run --silent convex:config-check')
+    expect(run).not.toContain('--include-values')
+  })
+
+  it('runs the release script, then ends with the smoke check of the environment', () => {
+    expect(steps.at(-2)?.run).toContain('bash .github/scripts/release.sh')
+    expect(steps.at(-1)?.run).toContain('pnpm run --silent smoke:check')
+    expect(steps.at(-1)?.run).toContain('--env "$DEPLOY_ENV"')
   })
 })
 

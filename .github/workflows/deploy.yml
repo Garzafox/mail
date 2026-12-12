@@ -72,7 +72,23 @@ jobs:
         env:
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
           VITE_CONVEX_URL: ${{ vars.VITE_CONVEX_URL }}
+          VITE_CONVEX_SITE_URL: ${{ vars.VITE_CONVEX_SITE_URL }}
         run: bash .github/scripts/deploy-preflight.sh
+
+      - name: Toolchain
+        if: steps.preflight.outputs.ready == 'true'
+        uses: ./.github/actions/toolchain
+
+      - name: Check the Convex config
+        if: steps.preflight.outputs.ready == 'true'
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          SECRETS_FILE: ${{ steps.preflight.outputs.secrets-file }}
+        run: |
+          CONVEX_DEPLOY_KEY="$(sops decrypt --extract '["CONVEX_DEPLOY_KEY"]' "$SECRETS_FILE")"
+          export CONVEX_DEPLOY_KEY
+          unset SOPS_AGE_KEY
+          pnpm exec convex env list --names-only | pnpm run --silent convex:config-check --env "$DEPLOY_ENV"
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         if: steps.preflight.outputs.ready == 'true'
@@ -145,10 +161,6 @@ jobs:
           fi
           echo "ref=$IMAGE_REPO@$digest" >> "$GITHUB_OUTPUT"
 
-      - name: Toolchain
-        if: steps.preflight.outputs.ready == 'true' && inputs.convex
-        uses: ./.github/actions/toolchain
-
       - name: Deploy the Convex functions
         if: steps.preflight.outputs.ready == 'true' && inputs.convex
         env:
@@ -175,3 +187,15 @@ jobs:
           export DOKPLOY_API_KEY DOKPLOY_APP_ID
           unset SOPS_AGE_KEY
           bash .github/scripts/release.sh
+
+      - name: Smoke check
+        if: steps.preflight.outputs.ready == 'true'
+        env:
+          SMOKE_SITE_URL: ${{ vars.VITE_CONVEX_SITE_URL }}
+          INGEST_OFF: ${{ vars.SMOKE_INGEST_OFF }}
+        run: |
+          args=(--env "$DEPLOY_ENV" --web "$HEALTH_BASE_URL" --site "$SMOKE_SITE_URL")
+          if [ "$INGEST_OFF" = "true" ]; then
+            args+=(--ingest-off)
+          fi
+          pnpm run --silent smoke:check "${args[@]}"

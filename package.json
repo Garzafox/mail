@@ -26,6 +26,7 @@
     "check": "pnpm run lint && pnpm run typecheck && pnpm run table-owners && pnpm run boundaries && pnpm run test:coverage",
     "dns:check": "node scripts/dns-check-cli.ts",
     "smoke:check": "node scripts/smoke-check-cli.ts",
+    "convex:config-check": "node scripts/convex-config-check-cli.ts",
     "asvs:counts": "node scripts/asvs-counts-cli.ts",
     "perf:lighthouse": "pnpm dlx @lhci/cli@0.15.1 autorun --config=scripts/perf/lighthouserc.json",
     "pr:evidence": "node scripts/pr-evidence-cli.ts",

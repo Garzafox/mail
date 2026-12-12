@@ -73,7 +73,7 @@ The web container gets no secret. Its only variables are `APP_ENV` and `SOURCE_C
 | `production` | `SOPS_AGE_KEY` | `VITE_CONVEX_URL` | `main` |
 | `staging`    | `SOPS_AGE_KEY` | `VITE_CONVEX_URL` | `main` |
 
-`VITE_CONVEX_URL` is not a secret. The browser bundle holds it. The optional variable `VITE_CONVEX_SITE_URL` (`https://<name>.convex.site`) is public too. Attachment download needs it.
+`VITE_CONVEX_URL` is not a secret. The browser bundle holds it. The variable `VITE_CONVEX_SITE_URL` (`https://<name>.convex.site`) is public too. Attachment download and the smoke check of the deploy need it. The deploy preflight fails without it.
 
 ### Local development
 
