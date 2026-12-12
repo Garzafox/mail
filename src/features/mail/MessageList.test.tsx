@@ -160,3 +160,43 @@ describe('MessageList paging', () => {
     expect(screen.getByRole('button', { name: 'Loading' })).toBeDisabled()
   })
 })
+
+describe('MessageList selection', () => {
+  it('selects with a click instead of opening, and selects all with the keyboard', () => {
+    const onChange = vi.fn()
+    const onOpen = vi.fn()
+    render(
+      <MessageList
+        folder="inbox"
+        state={ready([item('a'), item('b')])}
+        currentThreadId={undefined}
+        onOpen={onOpen}
+        now={NOW}
+        zone="UTC"
+        selection={{ keys: new Set(), onChange }}
+      />,
+    )
+    fireEvent.click(screen.getByText('Subject a'))
+    expect(onChange).toHaveBeenLastCalledWith(new Set(['a']))
+    expect(onOpen).not.toHaveBeenCalled()
+    const list = screen.getByRole('listbox')
+    list.focus()
+    fireEvent.keyDown(list, { key: 'a', ctrlKey: true })
+    expect(onChange).toHaveBeenLastCalledWith(new Set(['a', 'b']))
+  })
+
+  it('says that no unread mail is left when the filter finds none', () => {
+    render(
+      <MessageList
+        folder="inbox"
+        state={ready([])}
+        currentThreadId={undefined}
+        onOpen={vi.fn()}
+        now={NOW}
+        zone="UTC"
+        unreadOnly
+      />,
+    )
+    expect(screen.getByText('No unread mail in this folder.')).toBeInTheDocument()
+  })
+})

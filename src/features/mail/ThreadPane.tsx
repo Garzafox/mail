@@ -11,6 +11,7 @@ const DONE_TEXT: Readonly<Record<ThreadCommand, string>> = {
   archive: 'Moved to the archive.',
   trash: 'Moved to the trash. The app deletes it after 30 days.',
   restore: 'Moved back.',
+  unread: 'Marked unread.',
 }
 
 export function ThreadPane({ folder, threadId, onDone }: Props) {
@@ -28,7 +29,10 @@ export function ThreadPane({ folder, threadId, onDone }: Props) {
     })
   }, [unread, threadId, actions])
   const run = (command: ThreadCommand) => {
-    actions[command](threadId, folder).then(
+    if (command === 'unread') marked.current = threadId
+    const done =
+      command === 'unread' ? actions.markThreadUnread(threadId) : actions[command](threadId, folder)
+    done.then(
       () => {
         announce(DONE_TEXT[command])
         onDone()

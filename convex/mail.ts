@@ -1,9 +1,10 @@
 import { paginationOptsValidator } from 'convex/server'
+import { ConvexError, v } from 'convex/values'
 import { allowedMutation, allowedQuery } from './lib/functions'
 import { withWideEvent } from './lib/wideEvent'
 import { nowMs } from './lib/time'
 import { nextPlacement, type FolderAction } from './rules/folders'
-import { markRead, placeMessage, threadMessages } from './writes/messages'
+import { markRead, markUnread, placeMessage, threadMessages } from './writes/messages'
 import { adjustUnread } from './writes/threads'
 import { vThreadId } from './lib/brand'
 import { clampPage, MAIL_LIMITS } from './lib/mailLimits'
@@ -15,16 +16,39 @@ import { summarizeHealth } from './rules/health'
 import { SEND_BUCKETS } from './rules/sendQuota'
 
 export const listFolder = allowedQuery({
-  args: { folder: vFolder, paginationOpts: paginationOptsValidator },
+  args: {
+    folder: vFolder,
+    unreadOnly: v.optional(v.boolean()),
+    paginationOpts: paginationOptsValidator,
+  },
   handler: async (ctx, args) => {
-    const page = await ctx.db
+    const ordered = ctx.db
       .query('messages')
       .withIndex('by_folder_sort', (q) => q.eq('folder', args.folder))
       .order('desc')
-      .paginate({ ...args.paginationOpts, numItems: clampPage(args.paginationOpts.numItems) })
+    const listed = args.unreadOnly ? ordered.filter((q) => q.eq(q.field('isRead'), false)) : ordered
+    const page = await listed.paginate({
+      ...args.paginationOpts,
+      numItems: clampPage(args.paginationOpts.numItems),
+    })
     return {
       ...page,
       page: page.page.map(({ bodyText: _text, bodyHtml: _html, bcc: _bcc, ...summary }) => summary),
+    }
+  },
+})
+
+export const inboxUnread = allowedQuery({
+  args: {},
+  handler: async (ctx) => {
+    const newest = await ctx.db
+      .query('messages')
+      .withIndex('by_folder_sort', (q) => q.eq('folder', 'inbox'))
+      .order('desc')
+      .take(MAIL_LIMITS.unreadScan)
+    return {
+      count: newest.filter((message) => !message.isRead).length,
+      capped: newest.length >= MAIL_LIMITS.unreadScan,
     }
   },
 })
@@ -74,6 +98,28 @@ export const markThreadRead = allowedMutation({
       return flipped
     }),
 })
+
+export const markThreadUnread = allowedMutation({
+  args: { threadId: vThreadId },
+  handler: (ctx, args) =>
+    withWideEvent({ kind: 'mutation', name: 'mail:markThreadUnread' }, async (event) => {
+      const flipped = await unreadLatest(ctx, args.threadId)
+      event.add({ flipped })
+      return flipped
+    }),
+})
+
+async function unreadLatest(
+  ctx: Parameters<typeof threadMessages>[0],
+  threadId: Parameters<typeof threadMessages>[1],
+): Promise<number> {
+  const latest = (await threadMessages(ctx, threadId)).findLast(
+    (message) => message.direction === 'inbound',
+  )
+  if (latest === undefined || !(await markUnread(ctx, latest))) return 0
+  await adjustUnread(ctx, threadId, 1)
+  return 1
+}
 
 async function moveThread(
   ctx: Parameters<typeof threadMessages>[0],
@@ -138,4 +184,27 @@ export const health = allowedQuery({
       sendOn: resolveFlag('mail.send', env.flags).value,
     })
   },
+})
+
+const vBulkAction = v.union(v.literal('archive'), v.literal('trash'), v.literal('unread'))
+
+export const bulkThreads = allowedMutation({
+  args: { threadIds: v.array(vThreadId), from: vFolder, action: vBulkAction },
+  handler: (ctx, args) =>
+    withWideEvent({ kind: 'mutation', name: 'mail:bulkThreads' }, async (event) => {
+      const threadIds = [...new Set(args.threadIds)]
+      event.add({ action: args.action, from: args.from, requested: threadIds.length })
+      if (threadIds.length > MAIL_LIMITS.bulkThreads) {
+        throw new ConvexError({ code: 'BULK_TOO_LARGE' })
+      }
+      let changed = 0
+      for (const threadId of threadIds) {
+        changed +=
+          args.action === 'unread'
+            ? await unreadLatest(ctx, threadId)
+            : await moveThread(ctx, threadId, args.action, args.from)
+      }
+      event.add({ changed })
+      return changed
+    }),
 })

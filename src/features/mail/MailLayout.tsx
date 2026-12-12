@@ -2,16 +2,23 @@ import { Link } from '@tanstack/react-router'
 import { useCallback, useState, type ReactNode } from 'react'
 import { signOut } from '../../global/authClient.ts'
 import { cssClass } from '../../global/cssClass.ts'
-import { AnnounceContext } from './announce.ts'
+import { AnnounceContext, useAnnounce } from './announce.ts'
 import { localZone } from './format.ts'
 import { HealthLine } from './HealthLine.tsx'
 import styles from './MailLayout.module.css'
 import { MailErrorBoundary } from './MailErrorBoundary.tsx'
 import { useMailSource } from './MailSourceContext.tsx'
+import { ListToolbar } from './ListToolbar.tsx'
 import { MessageList } from './MessageList.tsx'
 import { SignOutButton } from './SignOutButton.tsx'
 import { FolderLink, useMailTree } from './tree.tsx'
-import { FOLDERS, FOLDER_LABELS, type Folder, type MessageSummary } from './types.ts'
+import {
+  FOLDERS,
+  FOLDER_LABELS,
+  type BulkAction,
+  type Folder,
+  type MessageSummary,
+} from './types.ts'
 
 const c = (name: string) => cssClass(styles, name)
 
@@ -22,6 +29,18 @@ type Props = Readonly<{
   now: number
   children: ReactNode
 }>
+
+function UnreadBadge() {
+  const source = useMailSource()
+  const { count, capped } = source.useUnreadCount()
+  if (count === 0) return null
+  return (
+    <span className={c('badge')}>
+      {capped ? `${String(count)}+` : String(count)}
+      <span className={c('hidden')}> unread</span>
+    </span>
+  )
+}
 
 function FolderNav({ folder }: Readonly<{ folder: Folder }>) {
   return (
@@ -35,6 +54,7 @@ function FolderNav({ folder }: Readonly<{ folder: Folder }>) {
               aria-current={name === folder ? 'page' : undefined}
             >
               {FOLDER_LABELS[name]}
+              {name === 'inbox' ? <UnreadBadge /> : null}
             </FolderLink>
           </li>
         ))}
@@ -43,18 +63,68 @@ function FolderNav({ folder }: Readonly<{ folder: Folder }>) {
   )
 }
 
+const BULK_DONE: Readonly<Record<BulkAction, string>> = {
+  archive: 'moved to the archive.',
+  trash: 'moved to the trash. The app deletes them after 30 days.',
+  unread: 'marked unread.',
+}
+
 function FolderList({ folder, currentThreadId, onOpen, now }: Omit<Props, 'children'>) {
   const source = useMailSource()
-  const state = source.useList(folder)
+  const actions = source.useActions()
+  const announce = useAnnounce()
+  const [unreadOnly, setUnreadOnly] = useState(false)
+  const [selecting, setSelecting] = useState(false)
+  const [keys, setKeys] = useState<ReadonlySet<string>>(new Set())
+  const [busy, setBusy] = useState(false)
+  const state = source.useList(folder, unreadOnly)
+  const items = state.status === 'ready' ? state.items : []
+  const threadIds = [
+    ...new Set(items.filter((item) => keys.has(item.key)).map((item) => item.threadId)),
+  ]
+  const bulk = (action: BulkAction) => {
+    setBusy(true)
+    actions
+      .bulk(action, threadIds, folder)
+      .then(
+        () => {
+          announce(`${String(threadIds.length)} conversations ${BULK_DONE[action]}`)
+          setKeys(new Set())
+        },
+        () => {
+          announce('The change failed. Try again.')
+        },
+      )
+      .finally(() => {
+        setBusy(false)
+      })
+  }
   return (
-    <MessageList
-      folder={folder}
-      state={state}
-      currentThreadId={currentThreadId}
-      onOpen={onOpen}
-      now={now}
-      zone={localZone()}
-    />
+    <>
+      <ListToolbar
+        folder={folder}
+        unreadOnly={unreadOnly}
+        onUnreadOnly={setUnreadOnly}
+        selecting={selecting}
+        onSelecting={(next) => {
+          setSelecting(next)
+          setKeys(new Set())
+        }}
+        selectedCount={threadIds.length}
+        busy={busy}
+        onBulk={bulk}
+      />
+      <MessageList
+        folder={folder}
+        state={state}
+        currentThreadId={currentThreadId}
+        onOpen={onOpen}
+        now={now}
+        zone={localZone()}
+        unreadOnly={unreadOnly}
+        selection={selecting ? { keys, onChange: setKeys } : undefined}
+      />
+    </>
   )
 }
 
@@ -96,7 +166,7 @@ export function MailLayout({ children, ...props }: Props) {
         <div className={c('panes')}>
           <div className={c('listPane')}>
             <MailErrorBoundary label="the message list">
-              <FolderList {...props} />
+              <FolderList key={props.folder} {...props} />
             </MailErrorBoundary>
           </div>
           <div className={c('threadPane')}>

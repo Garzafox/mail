@@ -13,13 +13,14 @@ import type {
   MailSource,
   MessageView,
   ThreadState,
+  UnreadCount,
 } from './types.ts'
 import { folderOf, type Folder } from './types.ts'
 
-function useList(folder: Folder): ListState {
+function useList(folder: Folder, unreadOnly: boolean): ListState {
   const { results, status, loadMore } = usePaginatedQuery(
     api.mail.listFolder,
-    { folder },
+    unreadOnly ? { folder, unreadOnly } : { folder },
     { initialNumItems: MAIL_LIMITS.listPage },
   )
   if (status === 'LoadingFirstPage') return { status: 'loading' }
@@ -45,6 +46,10 @@ function useList(folder: Folder): ListState {
       loadMore(MAIL_LIMITS.listPage)
     },
   }
+}
+
+function useUnreadCount(): UnreadCount {
+  return useQuery(api.mail.inboxUnread, {}) ?? { count: 0, capped: false }
 }
 
 function useThread(threadId: string): ThreadState {
@@ -98,6 +103,8 @@ function useHealth(): HealthState {
 
 function useActions(): MailActions {
   const markRead = useMutation(api.mail.markThreadRead)
+  const markUnread = useMutation(api.mail.markThreadUnread)
+  const bulk = useMutation(api.mail.bulkThreads)
   const archive = useMutation(api.mail.archiveThread)
   const trash = useMutation(api.mail.trashThread)
   const restore = useMutation(api.mail.restoreThread)
@@ -110,6 +117,14 @@ function useActions(): MailActions {
     markThreadRead: async (threadId) => {
       const id = threadIdOf(threadId)
       if (id !== null) await markRead({ threadId: id })
+    },
+    markThreadUnread: async (threadId) => {
+      const id = threadIdOf(threadId)
+      if (id !== null) await markUnread({ threadId: id })
+    },
+    bulk: async (action, threadIds, from) => {
+      const ids = threadIds.flatMap((threadId) => threadIdOf(threadId) ?? [])
+      if (ids.length > 0) await bulk({ threadIds: ids, from, action })
     },
     archive: move(archive),
     trash: move(trash),
@@ -126,5 +141,6 @@ export const convexSource: MailSource = {
   useHealth,
   useList,
   useThread,
+  useUnreadCount,
   useActions,
 }

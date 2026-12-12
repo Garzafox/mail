@@ -38,7 +38,8 @@
   background: var(--color-bg);
 }
 
-.item[data-current] {
+.item[data-current],
+.item[data-selected] {
   background: var(--color-selected);
   color: var(--color-on-selected);
 }
@@ -78,7 +79,10 @@
 
 .item[data-current] .time,
 .item[data-current] .snippet,
-.item[data-current] .clip {
+.item[data-current] .clip,
+.item[data-selected] .time,
+.item[data-selected] .snippet,
+.item[data-selected] .clip {
   color: inherit;
 }
 
