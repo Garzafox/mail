@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useCallback, useState, type ReactNode } from 'react'
 import { signOut } from '../../global/authClient.ts'
 import { cssClass } from '../../global/cssClass.ts'
@@ -8,7 +9,7 @@ import { MailErrorBoundary } from './MailErrorBoundary.tsx'
 import { useMailSource } from './MailSourceContext.tsx'
 import { MessageList } from './MessageList.tsx'
 import { SignOutButton } from './SignOutButton.tsx'
-import { FolderLink } from './tree.tsx'
+import { FolderLink, useMailTree } from './tree.tsx'
 import { FOLDERS, FOLDER_LABELS, type Folder, type MessageSummary } from './types.ts'
 
 const c = (name: string) => cssClass(styles, name)
@@ -58,6 +59,7 @@ function FolderList({ folder, currentThreadId, onOpen, now }: Omit<Props, 'child
 
 export function MailLayout({ children, ...props }: Props) {
   const source = useMailSource()
+  const tree = useMailTree()
   const [status, setStatus] = useState('')
   const announce = useCallback((message: string) => {
     setStatus(message)
@@ -75,7 +77,14 @@ export function MailLayout({ children, ...props }: Props) {
         ) : null}
         <div className={c('bar')}>
           <FolderNav folder={props.folder} />
-          <SignOutButton onSignOut={signOut} />
+          <div className={c('actions')}>
+            {tree === 'app' ? (
+              <Link to="/compose" search={{}} className={c('tab')}>
+                New message
+              </Link>
+            ) : null}
+            <SignOutButton onSignOut={signOut} />
+          </div>
         </div>
         <p role="status" className={c('status')}>
           {status}

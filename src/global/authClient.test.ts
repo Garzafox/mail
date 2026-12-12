@@ -26,7 +26,7 @@ describe('googleSignInUrl', () => {
     expect(init).toMatchObject({ method: 'POST', credentials: 'same-origin' })
     expect(JSON.parse(typeof init?.body === 'string' ? init.body : '')).toEqual({
       provider: 'google',
-      callbackURL: '/',
+      callbackURL: '/mail/inbox',
       errorCallbackURL: '/sign-in',
     })
   })

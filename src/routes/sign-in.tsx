@@ -9,7 +9,8 @@ export const Route = createFileRoute('/sign-in')({
   validateSearch: (search: Record<string, unknown>): Search =>
     search['error'] === undefined ? {} : { error: true },
   beforeLoad: ({ context }) => {
-    if (context.token !== null) redirect({ to: '/', throw: true })
+    if (context.token !== null)
+      redirect({ to: '/mail/$folder/{-$threadId}', params: { folder: 'inbox' }, throw: true })
   },
   head: () => ({ meta: [{ title: 'Sign in to Mail' }, { name: 'robots', content: 'noindex' }] }),
   component: SignInPage,
