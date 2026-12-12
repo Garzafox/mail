@@ -1,17 +1,38 @@
+import { connect, type TLSSocket } from 'node:tls'
+import { Temporal } from 'temporal-polyfill'
 import { z } from 'zod'
+import { DAY_MS, nowMs } from '../convex/lib/time.ts'
 
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>
-export type SmokeId = 'HEALTH' | 'SIGN_IN' | 'WEBHOOK' | 'ATTACHMENT'
+export type SmokeId = 'HEALTH' | 'SIGN_IN' | 'WEBHOOK' | 'ATTACHMENT' | 'TLS'
 export type SmokeCheck = { id: SmokeId; ok: boolean; detail: string }
 export type SmokeTarget = {
   environment: 'staging' | 'production'
   webUrl: string
   siteUrl: string
   expectIngest: boolean
+  minCertDays: number
 }
+
+export type TlsVersion = 'TLSv1' | 'TLSv1.1' | 'TLSv1.2' | 'TLSv1.3'
+export type TlsProbe = Readonly<{
+  host: string
+  port: number
+  minVersion: TlsVersion
+  maxVersion: TlsVersion
+}>
+export type TlsOutcome = Readonly<{
+  protocol: string | null
+  authorized: boolean
+  validToMs: number
+}>
+export type TlsConnector = (probe: TlsProbe) => Promise<TlsOutcome>
 
 const WEBHOOK_PATH = '/resend/webhook'
 const TIMEOUT_MS = 15_000
+const TLS_PORT = 443
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const CERT_DATE = /^([A-Z][a-z]{2}) +(\d{1,2}) (\d{2}):(\d{2}):(\d{2}) (\d{4}) GMT$/
 const HTTP_OK = 200
 const HTTP_UNAUTHORIZED = 401
 const HTTP_SERVER_ERROR = 500
@@ -33,12 +54,14 @@ export function parseTarget(input: {
   webUrl: string
   siteUrl: string
   expectIngest: boolean
+  minCertDays: number
 }): SmokeTarget {
   return {
     environment: z.enum(['staging', 'production']).parse(input.environment),
     webUrl: urlSchema.parse(input.webUrl),
     siteUrl: urlSchema.parse(input.siteUrl),
     expectIngest: input.expectIngest,
+    minCertDays: z.number().int().min(1).max(365).parse(input.minCertDays),
   }
 }
 
@@ -140,8 +163,116 @@ async function checkAttachment(target: SmokeTarget, fetcher: Fetcher): Promise<S
   })
 }
 
-export async function runSmoke(target: SmokeTarget, fetcher: Fetcher): Promise<SmokeCheck[]> {
+export function parseCertEnd(text: string): number {
+  const match = CERT_DATE.exec(text)
+  const month = MONTHS.indexOf(match?.[1] ?? '') + 1
+  if (match === null || month === 0) return Number.NaN
+  try {
+    return Temporal.ZonedDateTime.from(
+      {
+        timeZone: 'UTC',
+        year: Number(match[6]),
+        month,
+        day: Number(match[2]),
+        hour: Number(match[3]),
+        minute: Number(match[4]),
+        second: Number(match[5]),
+      },
+      { overflow: 'reject' },
+    ).epochMilliseconds
+  } catch {
+    return Number.NaN
+  }
+}
+
+export function nodeTlsConnector(probe: TlsProbe, timeoutMs = TIMEOUT_MS): Promise<TlsOutcome> {
+  return new Promise((resolve, reject) => {
+    const socket: TLSSocket = connect({
+      host: probe.host,
+      port: probe.port,
+      servername: probe.host,
+      minVersion: probe.minVersion,
+      maxVersion: probe.maxVersion,
+      ciphers: 'DEFAULT@SECLEVEL=0',
+      rejectUnauthorized: false,
+      timeout: timeoutMs,
+    })
+    socket.once('secureConnect', () => {
+      const outcome = {
+        protocol: socket.getProtocol(),
+        authorized: socket.authorized,
+        validToMs: parseCertEnd(socket.getPeerCertificate().valid_to),
+      }
+      socket.destroy()
+      resolve(outcome)
+    })
+    socket.once('timeout', () => {
+      socket.destroy()
+      reject(new Error('timeout'))
+    })
+    socket.once('error', reject)
+  })
+}
+
+async function refused(connector: TlsConnector, probe: TlsProbe): Promise<boolean> {
+  try {
+    await connector(probe)
+    return false
+  } catch {
+    return true
+  }
+}
+
+function certVerdict(outcome: TlsOutcome, minDays: number, nowMs: number) {
+  if (!outcome.authorized) {
+    return { ok: false, detail: 'the certificate is not trusted by the Node CA store' }
+  }
+  const days = Math.floor((outcome.validToMs - nowMs) / DAY_MS)
+  if (!Number.isFinite(days) || days < minDays) {
+    return {
+      ok: false,
+      detail: `the certificate is valid for ${String(days)} days, expected ${String(minDays)} or more`,
+    }
+  }
+  return {
+    ok: true,
+    detail: `certificate valid for ${String(days)} days, minimum ${String(minDays)}`,
+  }
+}
+
+async function checkTls(
+  target: SmokeTarget,
+  connector: TlsConnector,
+  nowMs: number,
+): Promise<SmokeCheck> {
+  return attempt('TLS', async () => {
+    const url = new URL(target.webUrl)
+    const base = { host: url.hostname, port: url.port === '' ? TLS_PORT : Number(url.port) }
+    const legacy = { ...base, minVersion: 'TLSv1', maxVersion: 'TLSv1.1' } as const
+    const modern = { ...base, minVersion: 'TLSv1.2', maxVersion: 'TLSv1.3' } as const
+    const tls12 = { ...base, minVersion: 'TLSv1.2', maxVersion: 'TLSv1.2' } as const
+    const [legacyRefused, accepted, only12] = await Promise.all([
+      refused(connector, legacy),
+      connector(modern),
+      refused(connector, tls12).then((value) => !value),
+    ])
+    if (!legacyRefused) return { ok: false, detail: 'the server accepts TLS 1.0 or 1.1' }
+    if (!only12) return { ok: false, detail: 'the server refuses TLS 1.2' }
+    if (accepted.protocol !== 'TLSv1.2' && accepted.protocol !== 'TLSv1.3') {
+      return { ok: false, detail: 'the server did not negotiate TLS 1.2 or 1.3' }
+    }
+    return certVerdict(accepted, target.minCertDays, nowMs)
+  })
+}
+
+export async function runSmoke(
+  target: SmokeTarget,
+  fetcher: Fetcher,
+  connector: TlsConnector,
+  now: number = nowMs(),
+): Promise<SmokeCheck[]> {
   return Promise.all([
+    checkTls(target, connector, now),
     checkHealth(target, fetcher),
     checkSignIn(target, fetcher),
     checkWebhook(target, fetcher),

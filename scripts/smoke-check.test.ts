@@ -1,3 +1,5 @@
+import { DAY_MS as DAY } from '../convex/lib/time.ts'
+import { Temporal } from 'temporal-polyfill'
 import { describe, expect, it } from 'vitest'
 import {
   formatSmoke,
@@ -5,6 +7,9 @@ import {
   runSmoke,
   type Fetcher,
   type SmokeTarget,
+  type TlsConnector,
+  type TlsOutcome,
+  type TlsProbe,
 } from './smoke-check.ts'
 
 const SHA = 'a'.repeat(40)
@@ -15,6 +20,26 @@ const TARGET: SmokeTarget = {
   webUrl: 'https://web.example.test',
   siteUrl: 'https://site.example.test',
   expectIngest: true,
+  minCertDays: 14,
+}
+
+const NOW = Temporal.Instant.from('2026-12-12T00:00:00Z').epochMilliseconds
+const GOOD_CERT: TlsOutcome = {
+  protocol: 'TLSv1.3',
+  authorized: true,
+  validToMs: NOW + 60 * DAY,
+}
+
+function connectorOf(
+  accept: (probe: TlsProbe) => TlsOutcome | null = (probe) =>
+    probe.minVersion === 'TLSv1' ? null : { ...GOOD_CERT, protocol: probe.maxVersion },
+): TlsConnector {
+  return (probe) => {
+    const outcome = accept(probe)
+    return outcome === null
+      ? Promise.reject(new Error('protocol version'))
+      : Promise.resolve(outcome)
+  }
 }
 
 type Overrides = Partial<Record<string, () => Response | Promise<Response>>>
@@ -37,8 +62,12 @@ function fetcherOf(overrides: Overrides = {}): Fetcher {
   }
 }
 
-async function runWith(overrides: Overrides, target: SmokeTarget = TARGET) {
-  return runSmoke(target, fetcherOf(overrides))
+async function runWith(
+  overrides: Overrides,
+  target: SmokeTarget = TARGET,
+  connector: TlsConnector = connectorOf(),
+) {
+  return runSmoke(target, fetcherOf(overrides), connector, NOW)
 }
 
 function failed(checks: readonly { id: string; ok: boolean }[]): string[] {
@@ -52,6 +81,7 @@ describe('parseTarget', () => {
       webUrl: 'https://web.example.test/',
       siteUrl: 'https://site.example.test',
       expectIngest: true,
+      minCertDays: 14,
     })
     expect(target.webUrl).toBe('https://web.example.test')
     expect(target.environment).toBe('production')
@@ -62,6 +92,9 @@ describe('parseTarget', () => {
     ['an http url', { webUrl: 'http://web.example.test' }],
     ['a url with a path', { siteUrl: 'https://site.example.test/api' }],
     ['an empty url', { webUrl: '' }],
+    ['zero days', { minCertDays: 0 }],
+    ['a fraction of a day', { minCertDays: 1.5 }],
+    ['not a number', { minCertDays: Number.NaN }],
   ])('refuses %s', (_name, change) => {
     expect(() =>
       parseTarget({
@@ -69,6 +102,7 @@ describe('parseTarget', () => {
         webUrl: 'https://web.example.test',
         siteUrl: 'https://site.example.test',
         expectIngest: true,
+        minCertDays: 14,
         ...change,
       }),
     ).toThrow()
@@ -79,7 +113,7 @@ describe('runSmoke', () => {
   it('passes when every answer is as expected', async () => {
     const checks = await runWith({})
     expect(failed(checks)).toEqual([])
-    expect(checks).toHaveLength(4)
+    expect(checks).toHaveLength(5)
   })
 
   it('fails the health check on a wrong status, shape or environment', async () => {
@@ -151,9 +185,123 @@ describe('runSmoke', () => {
   })
 
   it('reports a network error as a failed check without a body', async () => {
-    const checks = await runSmoke(TARGET, () => Promise.reject(new TypeError('secret detail')))
+    const checks = await runSmoke(
+      TARGET,
+      () => Promise.reject(new TypeError('secret detail')),
+      connectorOf(),
+      NOW,
+    )
     expect(failed(checks)).toEqual(['HEALTH', 'SIGN_IN', 'WEBHOOK', 'ATTACHMENT'])
     expect(JSON.stringify(checks)).not.toContain('secret detail')
+  })
+})
+
+describe('the TLS check', () => {
+  const tlsOf = (checks: readonly { id: string; ok: boolean; detail: string }[]) =>
+    checks.find((check) => check.id === 'TLS')
+
+  it('passes for TLS 1.3 with a certificate valid for enough days', async () => {
+    const check = tlsOf(await runWith({}))
+    expect(check?.ok).toBe(true)
+    expect(check?.detail).toContain('60 days')
+  })
+
+  it('probes the host of the web url on port 443 with the three version ranges', async () => {
+    const probes: TlsProbe[] = []
+    await runWith(
+      {},
+      TARGET,
+      connectorOf((probe) => {
+        probes.push(probe)
+        return probe.minVersion === 'TLSv1' ? null : GOOD_CERT
+      }),
+    )
+    expect(probes).toEqual([
+      { host: 'web.example.test', port: 443, minVersion: 'TLSv1', maxVersion: 'TLSv1.1' },
+      { host: 'web.example.test', port: 443, minVersion: 'TLSv1.2', maxVersion: 'TLSv1.3' },
+      { host: 'web.example.test', port: 443, minVersion: 'TLSv1.2', maxVersion: 'TLSv1.2' },
+    ])
+  })
+
+  it('uses the port of the web url', async () => {
+    const hosts: number[] = []
+    await runWith(
+      {},
+      { ...TARGET, webUrl: 'https://web.example.test:8443' },
+      connectorOf((probe) => {
+        hosts.push(probe.port)
+        return probe.minVersion === 'TLSv1' ? null : GOOD_CERT
+      }),
+    )
+    expect(new Set(hosts)).toEqual(new Set([8443]))
+  })
+
+  it('fails when TLS 1.0 or 1.1 connects', async () => {
+    const check = tlsOf(
+      await runWith(
+        {},
+        TARGET,
+        connectorOf(() => GOOD_CERT),
+      ),
+    )
+    expect(check).toMatchObject({ ok: false, detail: 'the server accepts TLS 1.0 or 1.1' })
+  })
+
+  it('fails when TLS 1.2 does not connect', async () => {
+    const connector = connectorOf((probe) =>
+      probe.minVersion === 'TLSv1' || probe.maxVersion === 'TLSv1.2' ? null : GOOD_CERT,
+    )
+    const check = tlsOf(await runWith({}, TARGET, connector))
+    expect(check).toMatchObject({ ok: false, detail: 'the server refuses TLS 1.2' })
+  })
+
+  it('fails when no TLS 1.2 or 1.3 connection works', async () => {
+    const check = tlsOf(
+      await runWith(
+        {},
+        TARGET,
+        connectorOf(() => null),
+      ),
+    )
+    expect(check?.ok).toBe(false)
+  })
+
+  it('fails when the negotiated protocol is not 1.2 or 1.3', async () => {
+    const connector = connectorOf((probe) =>
+      probe.minVersion === 'TLSv1' ? null : { ...GOOD_CERT, protocol: 'TLSv1.1' },
+    )
+    const check = tlsOf(await runWith({}, TARGET, connector))
+    expect(check?.ok).toBe(false)
+  })
+
+  it('fails when the Node CA store does not trust the certificate', async () => {
+    const connector = connectorOf((probe) =>
+      probe.minVersion === 'TLSv1' ? null : { ...GOOD_CERT, authorized: false },
+    )
+    const check = tlsOf(await runWith({}, TARGET, connector))
+    expect(check).toMatchObject({ ok: false })
+    expect(check?.detail).toContain('not trusted')
+  })
+
+  it.each([
+    ['expires in 13 days', 13 * DAY, false],
+    ['expires in 14 days', 14 * DAY, true],
+    ['is already expired', -DAY, false],
+    ['has no readable end date', Number.NaN, false],
+  ])('the certificate that %s gives ok=%s', async (_name, offset, ok) => {
+    const connector = connectorOf((probe) =>
+      probe.minVersion === 'TLSv1' ? null : { ...GOOD_CERT, validToMs: NOW + offset },
+    )
+    expect(tlsOf(await runWith({}, TARGET, connector))?.ok).toBe(ok)
+  })
+
+  it('uses the number of days of the target', async () => {
+    const connector = connectorOf((probe) =>
+      probe.minVersion === 'TLSv1' ? null : { ...GOOD_CERT, validToMs: NOW + 20 * DAY },
+    )
+    const strict = await runWith({}, { ...TARGET, minCertDays: 30 }, connector)
+    expect(tlsOf(strict)?.ok).toBe(false)
+    expect(tlsOf(strict)?.detail).toContain('30')
   })
 })
 
