@@ -31,6 +31,8 @@ A mix of the two states fails the test.
 
 The two holders, `owner` and `offline`, open every file. If the owner machine is lost, the offline copy opens the files.
 
+The alias `ci_staging` is the `SOPS_AGE_KEY` secret of the GitHub Environment `staging`. It opens only `secrets/staging.ci.enc.yaml`, together with `owner` and `offline`. `ci_prod` does not open that file. The file holds the same three names as `secrets/prod.ci.enc.yaml`: the staging Convex deploy key, the same Dokploy key and the staging app ID.
+
 ## Files
 
 | File                       | Used by                                   | Recipients                    |
