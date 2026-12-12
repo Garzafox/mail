@@ -10,7 +10,8 @@ const useMutation = vi.fn(() => mutate)
 
 vi.mock('convex/react', () => ({ useQuery, useMutation }))
 
-const { useInitialDraft, useSendMail, useSendStatus, useUpload } = await import('./useCompose.ts')
+const { useInitialDraft, useSendHealth, useSendMail, useSendStatus, useUpload } =
+  await import('./useCompose.ts')
 
 const messageId = z.pipe(z.string(), z.custom<Id<'messages'>>()).parse('m1')
 const storageId = z.pipe(z.string(), z.custom<Id<'_storage'>>()).parse('s1')
@@ -109,6 +110,19 @@ describe('useUpload', () => {
       'https://a.convex.cloud/upload',
       expect.objectContaining({ headers: { 'Content-Type': 'application/octet-stream' } }),
     )
+  })
+})
+
+describe('useSendHealth', () => {
+  it('keeps only the send fields, and is undefined while it loads', () => {
+    useQuery.mockReturnValueOnce(undefined)
+    expect(renderHook(() => useSendHealth()).result.current).toBeUndefined()
+    useQuery.mockReturnValueOnce({ sendOn: true, sentToday: 4, sendsPerDay: 100, badSends: 9 })
+    expect(renderHook(() => useSendHealth()).result.current).toEqual({
+      sendOn: true,
+      sentToday: 4,
+      sendsPerDay: 100,
+    })
   })
 })
 

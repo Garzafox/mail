@@ -9,7 +9,13 @@ import {
   TOO_BIG_TEXT,
   WAIT_UPLOAD_TEXT,
 } from './ComposeForm.tsx'
-import { EMPTY_DRAFT, StorageIdSchema, type Draft, type SendPayload } from './composeModel.ts'
+import {
+  EMPTY_DRAFT,
+  StorageIdSchema,
+  type Draft,
+  type SendHealth,
+  type SendPayload,
+} from './composeModel.ts'
 
 afterEach(cleanup)
 
@@ -18,7 +24,9 @@ type Upload = (file: File) => Promise<Id<'_storage'>>
 
 const STORAGE = StorageIdSchema.parse({ storageId: 'storage1' }).storageId
 
-function setup(options: { initial?: Draft; onSend?: Send; onUpload?: Upload } = {}) {
+function setup(
+  options: { initial?: Draft; onSend?: Send; onUpload?: Upload; health?: SendHealth } = {},
+) {
   const onSend = vi.fn<Send>(options.onSend ?? (() => Promise.resolve()))
   const onUpload = vi.fn<Upload>(options.onUpload ?? (() => Promise.resolve(STORAGE)))
   render(
@@ -28,6 +36,7 @@ function setup(options: { initial?: Draft; onSend?: Send; onUpload?: Upload } = 
       cancel={<a href="/">Cancel</a>}
       onSend={onSend}
       onUpload={onUpload}
+      health={options.health}
     />,
   )
   return { onSend, onUpload }
@@ -166,5 +175,30 @@ describe('ComposeForm attachments', () => {
     })
     expect(screen.getByRole('alert')).toHaveTextContent(TOO_BIG_TEXT)
     expect(onUpload).not.toHaveBeenCalled()
+  })
+})
+
+describe('ComposeForm send health', () => {
+  const health: SendHealth = { sendOn: true, sentToday: 12, sendsPerDay: 100 }
+
+  it('shows nothing while the health loads', () => {
+    setup()
+    expect(screen.queryByText(/Sent \d+ of/)).toBeNull()
+  })
+
+  it('shows the daily quota', () => {
+    setup({ health })
+    expect(screen.getByRole('status')).toHaveTextContent('Sent 12 of 100 today')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('shows that the limit is reached', () => {
+    setup({ health: { ...health, sentToday: 100 } })
+    expect(screen.getByRole('status')).toHaveTextContent('The daily limit is reached.')
+  })
+
+  it('shows a notice when sending is off', () => {
+    setup({ health: { ...health, sendOn: false } })
+    expect(screen.getByRole('alert')).toHaveTextContent('Sending is off')
   })
 })

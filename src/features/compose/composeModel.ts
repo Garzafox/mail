@@ -30,6 +30,12 @@ export type SendPayload = Draft &
     attachments: readonly Readonly<{ storageId: Id<'_storage'>; fileName: string }>[]
   }>
 
+export type SendHealth = Readonly<{
+  sendOn: boolean
+  sentToday: number
+  sendsPerDay: number
+}>
+
 export type DeliveryView = Readonly<{
   deliveryStatus: DeliveryStatus
   deliveryError: string | null

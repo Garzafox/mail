@@ -6,7 +6,14 @@ import { MAIL_LIMITS } from '../../../convex/lib/mailLimits'
 import { clientEnv } from '../../global/env.ts'
 import { useTokenGetter } from './authToken.ts'
 import { fetchAttachment, saveBlob } from './download.ts'
-import type { ListState, MailActions, MailSource, MessageView, ThreadState } from './types.ts'
+import type {
+  HealthState,
+  ListState,
+  MailActions,
+  MailSource,
+  MessageView,
+  ThreadState,
+} from './types.ts'
 import { folderOf, type Folder } from './types.ts'
 
 function useList(folder: Folder): ListState {
@@ -65,6 +72,8 @@ function useThread(threadId: string): ThreadState {
         textInFile: bodyTextInFile,
         htmlInFile: bodyHtmlInFile,
       },
+      ...(message.deliveryStatus === undefined ? {} : { deliveryStatus: message.deliveryStatus }),
+      ...(message.deliveryError === undefined ? {} : { deliveryError: message.deliveryError }),
       attachments: attachments.map((a) => ({
         id: a._id,
         fileName: a.fileName,
@@ -80,6 +89,11 @@ function useThread(threadId: string): ThreadState {
     unreadCount: view.thread.unreadCount,
     messages,
   }
+}
+
+function useHealth(): HealthState {
+  const health = useQuery(api.mail.health, {})
+  return health === undefined ? { status: 'loading' } : { status: 'ready', health }
 }
 
 function useActions(): MailActions {
@@ -107,4 +121,10 @@ function useActions(): MailActions {
   }
 }
 
-export const convexSource: MailSource = { isSample: false, useList, useThread, useActions }
+export const convexSource: MailSource = {
+  isSample: false,
+  useHealth,
+  useList,
+  useThread,
+  useActions,
+}

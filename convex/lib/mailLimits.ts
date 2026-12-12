@@ -25,6 +25,8 @@ export const MAIL_LIMITS = {
   reconcilePage: 100,
   outgoingAttachmentBytes: 20 * 1024 * 1024,
   outgoingBodyBytes: 500_000,
+  healthWebhookRows: 200,
+  healthSentRows: 50,
   sendsPerDay: 100,
   sendsPerMinute: 10,
   uploadsPerMinute: 30,
