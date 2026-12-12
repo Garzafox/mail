@@ -61,17 +61,27 @@ describe('the frame stylesheet hash', () => {
 
 describe('applySecurity', () => {
   it('sets a CSP that carries the nonce', () => {
-    const response = new Response('x')
-    applySecurity(response, undefined, NONCE)
+    const response = applySecurity(new Response('x'), undefined, NONCE)
     expect(response.headers.get('content-security-policy')).toContain(`'nonce-${NONCE}'`)
   })
 
   it('sets Cache-Control private, no-store unless the route set one', () => {
-    const plain = new Response('x')
-    applySecurity(plain, undefined, NONCE)
+    const plain = applySecurity(new Response('x'), undefined, NONCE)
     expect(plain.headers.get('cache-control')).toBe('private, no-store')
-    const own = new Response('x', { headers: { 'cache-control': 'no-cache' } })
-    applySecurity(own, undefined, NONCE)
+    const own = applySecurity(
+      new Response('x', { headers: { 'cache-control': 'no-cache' } }),
+      undefined,
+      NONCE,
+    )
     expect(own.headers.get('cache-control')).toBe('no-cache')
+  })
+
+  it('secures a response with immutable headers, as fetch returns from the auth proxy', async () => {
+    const proxied = Response.redirect('https://accounts.google.test/o', 302)
+    const response = applySecurity(proxied, undefined, NONCE)
+    expect(response.status).toBe(302)
+    expect(response.headers.get('location')).toBe('https://accounts.google.test/o')
+    expect(response.headers.get('content-security-policy')).toContain(`'nonce-${NONCE}'`)
+    expect(await applySecurity(new Response('body'), undefined, NONCE).text()).toBe('body')
   })
 })
