@@ -36,6 +36,21 @@ describe('the folder routes', () => {
     expect(screen.getByText(/Sample data/)).toBeInTheDocument()
   })
 
+  it('links to the compose page in the app tree only', async () => {
+    session.token = 'test-token'
+    open('/mail/inbox')
+    expect(await screen.findByRole('link', { name: 'New message' })).toHaveAttribute(
+      'href',
+      '/compose',
+    )
+  })
+
+  it('has no compose link in the sample tree', async () => {
+    open('/sample/mail/inbox')
+    await screen.findByRole('listbox', { name: 'Inbox messages' })
+    expect(screen.queryByRole('link', { name: 'New message' })).toBeNull()
+  })
+
   it('links the four folders and marks the current one', async () => {
     open('/sample/mail/sent')
     const nav = await screen.findByRole('navigation', { name: 'Folders' })

@@ -1,15 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { GreetingPanel, useGreeting } from '../../features/hello/index.ts'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
-export const Route = createFileRoute('/_authed/')({ component: HomePage })
-
-function HomePage() {
-  const state = useGreeting()
-  return (
-    <>
-      <h1>Project template</h1>
-      <p className="muted">One route and one Convex query. Replace this page.</p>
-      <GreetingPanel state={state} />
-    </>
-  )
-}
+export const Route = createFileRoute('/_authed/')({
+  beforeLoad: () => {
+    redirect({ to: '/mail/$folder/{-$threadId}', params: { folder: 'inbox' }, throw: true })
+  },
+})

@@ -33,17 +33,19 @@ describe('app router', () => {
     expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#main')
   })
 
-  it('shows the home route to a signed-in visitor', async () => {
+  it('sends a signed-in visitor from the home route to the inbox', async () => {
     session.token = 'test-token'
-    renderAt('/')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Project template' })).toBeVisible()
+    const router = renderAt('/')
+    expect(await screen.findByRole('listbox', { name: 'Inbox messages' })).toBeVisible()
+    expect(router.state.location.pathname).toBe('/mail/inbox')
+    expect(screen.queryByText('Project template')).toBeNull()
   })
 
-  it('sends a signed-in visitor from the sign-in page to the home route', async () => {
+  it('sends a signed-in visitor from the sign-in page to the inbox', async () => {
     session.token = 'test-token'
     const router = renderAt('/sign-in')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Project template' })).toBeVisible()
-    expect(router.state.location.pathname).toBe('/')
+    expect(await screen.findByRole('listbox', { name: 'Inbox messages' })).toBeVisible()
+    expect(router.state.location.pathname).toBe('/mail/inbox')
   })
 
   it('shows the generic refusal message after a refused sign-in', async () => {

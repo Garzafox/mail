@@ -1,4 +1,5 @@
 export const SIGN_IN_PATH = '/sign-in'
+export const HOME_PATH = '/mail/inbox'
 export const GOOGLE_AUTH_ORIGIN = 'https://accounts.google.com'
 
 const SIGN_IN_URL = '/api/auth/sign-in/social'
@@ -26,7 +27,11 @@ export async function googleSignInUrl(fetchFn: Fetch = fetch): Promise<string> {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ provider: 'google', callbackURL: '/', errorCallbackURL: SIGN_IN_PATH }),
+    body: JSON.stringify({
+      provider: 'google',
+      callbackURL: HOME_PATH,
+      errorCallbackURL: SIGN_IN_PATH,
+    }),
   })
   if (!response.ok) throw new SignInStartError()
   const url = stringField(await response.json(), 'url')
@@ -79,7 +84,7 @@ export async function fakeSignIn(
     body: '{}',
   })
   if (!response.ok) throw new SignInStartError()
-  go('/mail/inbox')
+  go(HOME_PATH)
 }
 
 export async function fetchConvexToken(fetchFn: Fetch = fetch): Promise<string | null> {
