@@ -212,11 +212,11 @@ The template has no branded ids and no table owner map yet. A project that adds 
 
 ## V12 Secure Communication
 
-| ID      | Requirement                                               | Status | Control or reason                                                                                                                                 | Proof                                              |
-| ------- | --------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| V12.1.1 | Enable only TLS 1.2 and 1.3.                              | gap    | Traefik on Dokploy ends TLS. A manual check of staging on 2026-12-12 refused TLS 1.0 and 1.1 and accepted 1.2 and 1.3. No repeatable check exists | #62                                                |
-| V12.2.1 | Use TLS for all external HTTP services, with no fallback. | met    | `convexHost` accepts `https` URLs only. The CSP allows no `http` host                                                                             | `server/headers.ts`, `tests/serverHeaders.test.ts` |
-| V12.2.2 | Use publicly trusted certificates.                        | gap    | Traefik gets a Let's Encrypt certificate. A manual check of staging on 2026-12-12 found one. No repeatable check exists                           | #62                                                |
+| ID      | Requirement                                               | Status | Control or reason                                                                                                                                                                           | Proof                                              |
+| ------- | --------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| V12.1.1 | Enable only TLS 1.2 and 1.3.                              | met    | Traefik on Dokploy ends TLS. The `TLS` check of `pnpm run smoke:check` fails when TLS 1.0 or 1.1 connects or TLS 1.2 does not connect                                                       | `scripts/smoke-check.test.ts`                      |
+| V12.2.1 | Use TLS for all external HTTP services, with no fallback. | met    | `convexHost` accepts `https` URLs only. The CSP allows no `http` host                                                                                                                       | `server/headers.ts`, `tests/serverHeaders.test.ts` |
+| V12.2.2 | Use publicly trusted certificates.                        | met    | Traefik gets a Let's Encrypt certificate. The `TLS` check of `pnpm run smoke:check` fails when the Node CA store does not trust it or when it expires within `--min-cert-days` (default 14) | `scripts/smoke-check.test.ts`                      |
 
 ## V13 Configuration
 
