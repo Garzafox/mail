@@ -162,3 +162,20 @@ test.describe('phone width', () => {
     await expect(page.getByRole('listbox')).toBeVisible()
   })
 })
+
+test('the Sign out button works with the keyboard and goes to the sign-in page', async ({
+  page,
+}) => {
+  let signOutRequests = 0
+  await page.route('**/api/auth/sign-out', async (route) => {
+    signOutRequests += 1
+    await route.fulfill({ json: { success: true } })
+  })
+  await page.goto('/sample/mail/inbox')
+  const button = page.getByRole('button', { name: 'Sign out' })
+  await button.focus()
+  await expect(button).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/sign-in$/)
+  expect(signOutRequests).toBe(1)
+})

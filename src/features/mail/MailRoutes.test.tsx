@@ -163,3 +163,10 @@ describe('the signed-in tree', () => {
     })
   })
 })
+
+describe('the sign-out control', () => {
+  it('shows a Sign out button on a mail page', async () => {
+    open('/sample/mail/inbox')
+    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  })
+})
