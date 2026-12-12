@@ -10,6 +10,7 @@ import {
   type TlsConnector,
   type TlsOutcome,
   type TlsProbe,
+  TlsRefusedError,
 } from './smoke-check.ts'
 
 const SHA = 'a'.repeat(40)
@@ -36,9 +37,7 @@ function connectorOf(
 ): TlsConnector {
   return (probe) => {
     const outcome = accept(probe)
-    return outcome === null
-      ? Promise.reject(new Error('protocol version'))
-      : Promise.resolve(outcome)
+    return outcome === null ? Promise.reject(new TlsRefusedError()) : Promise.resolve(outcome)
   }
 }
 
@@ -253,6 +252,26 @@ describe('the TLS check', () => {
     )
     const check = tlsOf(await runWith({}, TARGET, connector))
     expect(check).toMatchObject({ ok: false, detail: 'the server refuses TLS 1.2' })
+  })
+
+  it.each(['timeout', 'ECONNRESET', 'ENOTFOUND'])(
+    'fails and does not call a %s a refusal',
+    async (code) => {
+      const connector: TlsConnector = () => Promise.reject(new Error(code))
+      const check = tlsOf(await runWith({}, TARGET, connector))
+      expect(check?.ok).toBe(false)
+      expect(check?.detail).not.toContain('refuses')
+    },
+  )
+
+  it('fails when only the legacy probe has a network error', async () => {
+    const connector: TlsConnector = (probe) =>
+      probe.minVersion === 'TLSv1'
+        ? Promise.reject(new Error('timeout'))
+        : Promise.resolve(GOOD_CERT)
+    const check = tlsOf(await runWith({}, TARGET, connector))
+    expect(check?.ok).toBe(false)
+    expect(check?.detail).toBe('the request failed or timed out')
   })
 
   it('fails when no TLS 1.2 or 1.3 connection works', async () => {

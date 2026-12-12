@@ -32,6 +32,12 @@ const WEBHOOK_PATH = '/resend/webhook'
 const TIMEOUT_MS = 15_000
 const TLS_PORT = 443
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const PROTOCOL_REFUSALS = new Set([
+  'ERR_SSL_TLSV1_ALERT_PROTOCOL_VERSION',
+  'ERR_SSL_UNSUPPORTED_PROTOCOL',
+  'ERR_SSL_WRONG_VERSION_NUMBER',
+  'ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR',
+])
 const TRUST_ERROR = /^(CERT_|UNABLE_TO_|DEPTH_ZERO_|SELF_SIGNED_|ERR_TLS_CERT_)/
 const CERT_DATE = /^([A-Z][a-z]{2}) +(\d{1,2}) (\d{2}):(\d{2}):(\d{2}) (\d{4}) GMT$/
 const HTTP_OK = 200
@@ -164,6 +170,13 @@ async function checkAttachment(target: SmokeTarget, fetcher: Fetcher): Promise<S
   })
 }
 
+export class TlsRefusedError extends Error {
+  constructor() {
+    super('TLS_VERSION_REFUSED')
+    this.name = 'TlsRefusedError'
+  }
+}
+
 export function parseCertEnd(text: string): number {
   const match = CERT_DATE.exec(text)
   const month = MONTHS.indexOf(match?.[1] ?? '') + 1
@@ -215,7 +228,11 @@ export function nodeTlsConnector(probe: TlsProbe, timeoutMs = TIMEOUT_MS): Promi
         resolve({ protocol: socket.getProtocol(), authorized: false, validToMs: Number.NaN })
         return
       }
-      reject(error)
+      reject(
+        error.code !== undefined && PROTOCOL_REFUSALS.has(error.code)
+          ? new TlsRefusedError()
+          : error,
+      )
     })
   })
 }
@@ -224,8 +241,9 @@ async function refused(connector: TlsConnector, probe: TlsProbe): Promise<boolea
   try {
     await connector(probe)
     return false
-  } catch {
-    return true
+  } catch (error) {
+    if (error instanceof TlsRefusedError) return true
+    throw error
   }
 }
 

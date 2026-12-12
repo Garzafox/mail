@@ -31,7 +31,7 @@ vi.mock('node:tls', async () => {
   }
 })
 
-const { nodeTlsConnector, parseCertEnd } = await import('./smoke-check.ts')
+const { nodeTlsConnector, parseCertEnd, TlsRefusedError } = await import('./smoke-check.ts')
 
 const PROBE = {
   host: 'web.example.test',
@@ -90,6 +90,25 @@ describe('nodeTlsConnector', () => {
     void nodeTlsConnector(PROBE)
     expect(state.options[0]).not.toHaveProperty('rejectUnauthorized')
   })
+
+  it.each([
+    'ERR_SSL_TLSV1_ALERT_PROTOCOL_VERSION',
+    'ERR_SSL_UNSUPPORTED_PROTOCOL',
+    'ERR_SSL_WRONG_VERSION_NUMBER',
+  ])('maps the protocol alert %s to a refusal', async (code) => {
+    const result = nodeTlsConnector(PROBE)
+    lastSocket().emit('error', Object.assign(new Error('x'), { code }))
+    await expect(result).rejects.toBeInstanceOf(TlsRefusedError)
+  })
+
+  it.each(['ECONNRESET', 'ENOTFOUND', 'ETIMEDOUT', 'ERR_SSL_NO_PROTOCOLS_AVAILABLE'])(
+    'does not map %s to a refusal',
+    async (code) => {
+      const result = nodeTlsConnector(PROBE)
+      lastSocket().emit('error', Object.assign(new Error('x'), { code }))
+      await expect(result).rejects.not.toBeInstanceOf(TlsRefusedError)
+    },
+  )
 
   it('rejects and closes the socket on a timeout', async () => {
     const result = nodeTlsConnector(PROBE)

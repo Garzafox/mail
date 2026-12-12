@@ -42,4 +42,4 @@ Run the script after each deploy and before the first mail test.
 | The certificate is not trusted          | Check the certificate resolver of Traefik. The host needs a public CA. |
 | The certificate is valid for fewer days | The renewal failed. Check the Let's Encrypt logs of Traefik.           |
 
-The `TLS` check connects to the web host only. It never connects in a unit test. `scripts/smoke-check.test.ts` and `scripts/smoke-check-tls.test.ts` use fake connectors and fake sockets.
+A timeout, a reset or a DNS error fails the check. Only a TLS protocol alert counts as a refusal. The `TLS` check connects to the web host only. It never connects in a unit test. `scripts/smoke-check.test.ts` and `scripts/smoke-check-tls.test.ts` use fake connectors and fake sockets.
