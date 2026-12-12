@@ -101,14 +101,17 @@ describe('nodeTlsConnector', () => {
     await expect(result).rejects.toBeInstanceOf(TlsRefusedError)
   })
 
-  it.each(['ECONNRESET', 'ENOTFOUND', 'ETIMEDOUT', 'ERR_SSL_NO_PROTOCOLS_AVAILABLE'])(
-    'does not map %s to a refusal',
-    async (code) => {
-      const result = nodeTlsConnector(PROBE)
-      lastSocket().emit('error', Object.assign(new Error('x'), { code }))
-      await expect(result).rejects.not.toBeInstanceOf(TlsRefusedError)
-    },
-  )
+  it.each([
+    'ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR',
+    'ECONNRESET',
+    'ENOTFOUND',
+    'ETIMEDOUT',
+    'ERR_SSL_NO_PROTOCOLS_AVAILABLE',
+  ])('does not map %s to a refusal', async (code) => {
+    const result = nodeTlsConnector(PROBE)
+    lastSocket().emit('error', Object.assign(new Error('x'), { code }))
+    await expect(result).rejects.not.toBeInstanceOf(TlsRefusedError)
+  })
 
   it('rejects and closes the socket on a timeout', async () => {
     const result = nodeTlsConnector(PROBE)
