@@ -60,7 +60,6 @@ describe('nodeTlsConnector', () => {
       servername: 'web.example.test',
       minVersion: 'TLSv1.2',
       maxVersion: 'TLSv1.3',
-      rejectUnauthorized: false,
     })
   })
 
@@ -79,6 +78,17 @@ describe('nodeTlsConnector', () => {
     const result = nodeTlsConnector(PROBE)
     lastSocket().emit('error', new Error('alert 70'))
     await expect(result).rejects.toThrow('alert 70')
+  })
+
+  it('reports an untrusted certificate as not authorized', async () => {
+    const result = nodeTlsConnector(PROBE)
+    lastSocket().emit('error', Object.assign(new Error('x'), { code: 'CERT_HAS_EXPIRED' }))
+    expect(await result).toMatchObject({ authorized: false })
+  })
+
+  it('does not set rejectUnauthorized to false', () => {
+    void nodeTlsConnector(PROBE)
+    expect(state.options[0]).not.toHaveProperty('rejectUnauthorized')
   })
 
   it('rejects and closes the socket on a timeout', async () => {

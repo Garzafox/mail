@@ -32,6 +32,7 @@ const WEBHOOK_PATH = '/resend/webhook'
 const TIMEOUT_MS = 15_000
 const TLS_PORT = 443
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const TRUST_ERROR = /^(CERT_|UNABLE_TO_|DEPTH_ZERO_|SELF_SIGNED_|ERR_TLS_CERT_)/
 const CERT_DATE = /^([A-Z][a-z]{2}) +(\d{1,2}) (\d{2}):(\d{2}):(\d{2}) (\d{4}) GMT$/
 const HTTP_OK = 200
 const HTTP_UNAUTHORIZED = 401
@@ -194,7 +195,6 @@ export function nodeTlsConnector(probe: TlsProbe, timeoutMs = TIMEOUT_MS): Promi
       minVersion: probe.minVersion,
       maxVersion: probe.maxVersion,
       ciphers: 'DEFAULT@SECLEVEL=0',
-      rejectUnauthorized: false,
       timeout: timeoutMs,
     })
     socket.once('secureConnect', () => {
@@ -210,7 +210,13 @@ export function nodeTlsConnector(probe: TlsProbe, timeoutMs = TIMEOUT_MS): Promi
       socket.destroy()
       reject(new Error('timeout'))
     })
-    socket.once('error', reject)
+    socket.once('error', (error: NodeJS.ErrnoException) => {
+      if (error.code !== undefined && TRUST_ERROR.test(error.code)) {
+        resolve({ protocol: socket.getProtocol(), authorized: false, validToMs: Number.NaN })
+        return
+      }
+      reject(error)
+    })
   })
 }
 
