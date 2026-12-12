@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  fakeSignIn,
+  FAKE_LOGIN_URL,
   fetchConvexToken,
   googleSignInUrl,
   SignInStartError,
@@ -79,6 +81,23 @@ describe('signOut', () => {
   it('stays on the page when the request fails', async () => {
     const go = vi.fn()
     await expect(signOut(() => Promise.reject(new Error('network')), go)).rejects.toThrow()
+    expect(go).not.toHaveBeenCalled()
+  })
+})
+
+describe('fakeSignIn', () => {
+  it('posts to the fake login route and opens the inbox', async () => {
+    const fetchFn = vi.fn(reply({ ok: true }))
+    const go = vi.fn()
+    await fakeSignIn(fetchFn, go)
+    expect(fetchFn.mock.calls[0]?.[0]).toBe(FAKE_LOGIN_URL)
+    expect(fetchFn.mock.calls[0]?.[1]).toMatchObject({ method: 'POST', credentials: 'same-origin' })
+    expect(go).toHaveBeenCalledWith('/mail/inbox')
+  })
+
+  it('refuses when the route is absent', async () => {
+    const go = vi.fn()
+    await expect(fakeSignIn(reply({}, 404), go)).rejects.toThrow(SignInStartError)
     expect(go).not.toHaveBeenCalled()
   })
 })

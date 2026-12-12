@@ -8,6 +8,7 @@ describe('client env', () => {
       convexSiteUrl: undefined,
       siteOrigin: undefined,
       gitSha: undefined,
+      fakeLogin: false,
     })
   })
 
@@ -29,7 +30,13 @@ describe('client env', () => {
   it('drops every variable that is not in the schema', () => {
     const env = parseClientEnv({ VITE_CONVEX_URL: 'https://a.convex.cloud', DB_SECRET: 'hunter2' })
     expect(JSON.stringify(env)).not.toContain('hunter2')
-    expect(Object.keys(env)).toEqual(['convexUrl', 'convexSiteUrl', 'siteOrigin', 'gitSha'])
+    expect(Object.keys(env)).toEqual([
+      'convexUrl',
+      'convexSiteUrl',
+      'siteOrigin',
+      'gitSha',
+      'fakeLogin',
+    ])
   })
 
   it('reads the site URLs and keeps the origin of the app', () => {
@@ -43,6 +50,22 @@ describe('client env', () => {
 
   it('refuses a site URL that is not http or https', () => {
     expect(() => parseClientEnv({ VITE_SITE_URL: 'javascript:alert(1)' })).toThrow(ClientEnvError)
+  })
+
+  it('turns the fake login on for a local backend only', () => {
+    const local = {
+      VITE_CONVEX_URL: 'http://127.0.0.1:3210',
+      VITE_CONVEX_SITE_URL: 'http://127.0.0.1:3211',
+    }
+    expect(parseClientEnv({ ...local, VITE_FAKE_LOGIN: '1' }).fakeLogin).toBe(true)
+    expect(() =>
+      parseClientEnv({
+        VITE_CONVEX_URL: 'https://a.convex.cloud',
+        VITE_CONVEX_SITE_URL: 'https://a.convex.site',
+        VITE_FAKE_LOGIN: '1',
+      }),
+    ).toThrow(ClientEnvError)
+    expect(() => parseClientEnv({ ...local, VITE_FAKE_LOGIN: 'true' })).toThrow(/VITE_FAKE_LOGIN/)
   })
 
   it('exports a frozen object', () => {

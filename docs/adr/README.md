@@ -42,3 +42,4 @@ One file holds one decision. Name it `NNNN-short-title.md`. Copy `0000-template.
 | 0031 | Off-site backup of Convex                             |
 | 0032 | Staging and production deploy                         |
 | 0033 | Compose, reply and send through Resend                |
+| 0034 | Local fake login and the E2E mail flow                |

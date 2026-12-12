@@ -48,8 +48,16 @@ describe('isAllowedIdentity', () => {
     )
   })
 
+  it('accepts the email_verified claim that the Better Auth JWT carries', () => {
+    expect(isAllowedIdentity({ email: 'owner@example.test', email_verified: true }, allowed)).toBe(
+      true,
+    )
+  })
+
   it.each([
     ['an unverified address', { email: 'owner@example.test', emailVerified: false }],
+    ['an unverified JWT claim', { email: 'owner@example.test', email_verified: false }],
+    ['a JWT claim that is not true', { email: 'owner@example.test', email_verified: 'true' }],
     ['no verified claim', { email: 'owner@example.test' }],
     ['a verified claim that is not true', { email: 'owner@example.test', emailVerified: 'true' }],
     ['another address', { email: 'other@example.test', emailVerified: true }],

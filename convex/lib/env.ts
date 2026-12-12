@@ -15,6 +15,7 @@ export const CONVEX_ENV_NAMES = [
   'APP_ENV',
   'SITE_URL',
   'MAIL_FROM',
+  'E2E_FAKE_LOGIN',
   ...CONVEX_SECRET_NAMES,
 ] as const
 
@@ -46,6 +47,7 @@ const schema = z.object({
     .transform((value) => (value === undefined ? PRODUCTION_ORIGIN : new URL(value).origin)),
   ALLOWED_EMAIL: optionalEmail,
   MAIL_FROM: optionalEmail,
+  E2E_FAKE_LOGIN: z.literal('1').optional(),
   GOOGLE_CLIENT_ID: secret,
   GOOGLE_CLIENT_SECRET: secret,
   BETTER_AUTH_SECRET: secret,
@@ -62,6 +64,7 @@ export type ConvexEnv = Readonly<{
   siteUrl: string
   allowedEmail: Email | undefined
   mailFrom: Email | undefined
+  fakeLogin: boolean
   secrets: Readonly<Partial<Record<SecretName, string>>>
   flags: Readonly<Record<string, string | undefined>>
 }>
@@ -88,7 +91,7 @@ export function parseConvexEnv(source: Source): ConvexEnv {
   for (const [key, value] of present) {
     if (FLAG_KEY.test(key)) flags[key] = value
   }
-  const { APP_ENV, SITE_URL, ALLOWED_EMAIL, MAIL_FROM, ...secrets } = parsed.data
+  const { APP_ENV, SITE_URL, ALLOWED_EMAIL, MAIL_FROM, E2E_FAKE_LOGIN, ...secrets } = parsed.data
   const setSecrets: Partial<Record<SecretName, string>> = Object.fromEntries(
     Object.entries(secrets).filter(([, value]) => value !== undefined),
   )
@@ -97,6 +100,7 @@ export function parseConvexEnv(source: Source): ConvexEnv {
     siteUrl: SITE_URL,
     allowedEmail: ALLOWED_EMAIL,
     mailFrom: MAIL_FROM,
+    fakeLogin: E2E_FAKE_LOGIN === '1',
     secrets: Object.freeze(setSecrets),
     flags: Object.freeze(flags),
   })

@@ -1,6 +1,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { REFUSAL_MESSAGE, SignInPanel, START_FAILED_MESSAGE } from './SignInPanel.tsx'
+import {
+  FAKE_SIGN_IN_LABEL,
+  REFUSAL_MESSAGE,
+  SignInPanel,
+  START_FAILED_MESSAGE,
+} from './SignInPanel.tsx'
 
 afterEach(cleanup)
 
@@ -31,5 +36,20 @@ describe('SignInPanel', () => {
     fireEvent.click(screen.getByRole('button'))
     expect(await screen.findByText(START_FAILED_MESSAGE)).toBeVisible()
     expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeEnabled()
+  })
+
+  it('shows no fake sign-in button without the local switch', () => {
+    render(<SignInPanel refused={false} onSignIn={() => Promise.resolve()} />)
+    expect(screen.queryByRole('button', { name: FAKE_SIGN_IN_LABEL })).toBeNull()
+  })
+
+  it('runs the fake sign-in from its own button', async () => {
+    const onSignIn = vi.fn(() => Promise.resolve())
+    const onFakeSignIn = vi.fn(() => Promise.reject(new Error('404')))
+    render(<SignInPanel refused={false} onSignIn={onSignIn} onFakeSignIn={onFakeSignIn} />)
+    fireEvent.click(screen.getByRole('button', { name: FAKE_SIGN_IN_LABEL }))
+    expect(onFakeSignIn).toHaveBeenCalledOnce()
+    expect(onSignIn).not.toHaveBeenCalled()
+    expect(await screen.findByText(START_FAILED_MESSAGE)).toBeVisible()
   })
 })

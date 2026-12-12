@@ -4,6 +4,7 @@ export const GOOGLE_AUTH_ORIGIN = 'https://accounts.google.com'
 const SIGN_IN_URL = '/api/auth/sign-in/social'
 const TOKEN_URL = '/api/auth/convex/token'
 const SIGN_OUT_URL = '/api/auth/sign-out'
+export const FAKE_LOGIN_URL = '/api/auth/fake-login'
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>
 
@@ -63,6 +64,22 @@ export async function signInWithGoogle(
   },
 ): Promise<void> {
   go(await googleSignInUrl(fetchFn))
+}
+
+export async function fakeSignIn(
+  fetchFn: Fetch = fetch,
+  go: (url: string) => void = (url) => {
+    window.location.assign(url)
+  },
+): Promise<void> {
+  const response = await fetchFn(FAKE_LOGIN_URL, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+  })
+  if (!response.ok) throw new SignInStartError()
+  go('/mail/inbox')
 }
 
 export async function fetchConvexToken(fetchFn: Fetch = fetch): Promise<string | null> {

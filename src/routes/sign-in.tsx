@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { SignInPanel } from '../features/signIn/index.ts'
-import { signInWithGoogle } from '../global/authClient.ts'
+import { fakeSignIn, signInWithGoogle } from '../global/authClient.ts'
+import { clientEnv } from '../global/env.ts'
 
 type Search = Readonly<{ error?: true }>
 
@@ -16,5 +17,11 @@ export const Route = createFileRoute('/sign-in')({
 
 function SignInPage() {
   const { error } = Route.useSearch()
-  return <SignInPanel refused={error === true} onSignIn={() => signInWithGoogle()} />
+  return (
+    <SignInPanel
+      refused={error === true}
+      onSignIn={() => signInWithGoogle()}
+      onFakeSignIn={clientEnv.fakeLogin ? () => fakeSignIn() : undefined}
+    />
+  )
 }

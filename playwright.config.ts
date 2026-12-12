@@ -7,6 +7,7 @@ const commit = 'e2e0000000000000000000000000000000000000'
 
 export default defineConfig({
   testDir: 'e2e',
+  testIgnore: 'flow/**',
   fullyParallel: true,
   forbidOnly: Boolean(process.env['CI']),
   retries: process.env['CI'] ? 1 : 0,

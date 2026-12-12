@@ -11,6 +11,10 @@ export function nowMs(): number {
   return Date.now()
 }
 
+export function dateOf(ms: number): Date {
+  return new Date(ms)
+}
+
 function instantOf(ms: number): Temporal.Instant {
   return Temporal.Instant.fromEpochMilliseconds(Math.floor(ms))
 }

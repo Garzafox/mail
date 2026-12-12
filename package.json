@@ -20,6 +20,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "e2e": "playwright test",
+    "e2e:flow": "bash scripts/e2e-flow.sh",
     "table-owners": "node scripts/table-owner-scan-cli.ts",
     "boundaries": "node scripts/boundary-scan-cli.ts",
     "check": "pnpm run lint && pnpm run typecheck && pnpm run table-owners && pnpm run boundaries && pnpm run test:coverage",

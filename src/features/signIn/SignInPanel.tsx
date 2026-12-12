@@ -7,15 +7,21 @@ const c = (name: string) => cssClass(styles, name)
 export const REFUSAL_MESSAGE = 'Sign-in failed. This account cannot use this app.'
 export const START_FAILED_MESSAGE = 'Sign-in could not start. Try again in one minute.'
 
-type Props = Readonly<{ refused: boolean; onSignIn: () => Promise<unknown> }>
+export const FAKE_SIGN_IN_LABEL = 'Sign in with the local test account'
 
-export function SignInPanel({ refused, onSignIn }: Props) {
+type Props = Readonly<{
+  refused: boolean
+  onSignIn: () => Promise<unknown>
+  onFakeSignIn?: (() => Promise<unknown>) | undefined
+}>
+
+export function SignInPanel({ refused, onSignIn, onFakeSignIn }: Props) {
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
-  const start = () => {
+  const run = (action: () => Promise<unknown>) => {
     setPending(true)
     setFailed(false)
-    onSignIn().catch(() => {
+    action().catch(() => {
       setFailed(true)
       setPending(false)
     })
@@ -32,9 +38,28 @@ export function SignInPanel({ refused, onSignIn }: Props) {
           {message}
         </p>
       )}
-      <button type="button" className={c('button')} onClick={start} disabled={pending}>
+      <button
+        type="button"
+        className={c('button')}
+        onClick={() => {
+          run(onSignIn)
+        }}
+        disabled={pending}
+      >
         {pending ? 'Opening Google' : 'Sign in with Google'}
       </button>
+      {onFakeSignIn !== undefined && (
+        <button
+          type="button"
+          className={c('button')}
+          onClick={() => {
+            run(onFakeSignIn)
+          }}
+          disabled={pending}
+        >
+          {FAKE_SIGN_IN_LABEL}
+        </button>
+      )}
     </section>
   )
 }
