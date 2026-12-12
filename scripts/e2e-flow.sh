@@ -50,15 +50,26 @@ CONVEX_SITE_URL="$(local_url VITE_CONVEX_SITE_URL)"
 is_loopback "$CONVEX_URL" || refuse "the Convex URL is not on a loopback host"
 is_loopback "$CONVEX_SITE_URL" || refuse "the Convex site URL is not on a loopback host"
 
-ENV_NAMES="$(convex env list 2>/dev/null || true)"
-if ! grep -qx 'BETTER_AUTH_SECRET' <<<"$ENV_NAMES"; then
-  convex env set BETTER_AUTH_SECRET "$(openssl rand -hex 32)" >/dev/null
-fi
-convex env set APP_ENV ci >/dev/null
-convex env set SITE_URL "$SITE" >/dev/null
-convex env set ALLOWED_EMAIL "$OWNER" >/dev/null
-convex env set MAIL_FROM "mail@example.test" >/dev/null
-convex env set E2E_FAKE_LOGIN 1 >/dev/null
+env_has() {
+  convex env list 2>/dev/null | cut -d= -f1 | grep -qx "$1"
+}
+
+set_env() {
+  for _ in 1 2 3 4 5; do
+    convex env set "$1" "$2" >/dev/null 2>&1 || true
+    env_has "$1" && return 0
+    sleep 2
+  done
+  refuse "the Convex env name $1 did not persist"
+}
+
+env_has BETTER_AUTH_SECRET || set_env BETTER_AUTH_SECRET "$(openssl rand -hex 32)"
+set_env APP_ENV ci
+set_env SITE_URL "$SITE"
+set_env ALLOWED_EMAIL "$OWNER"
+set_env MAIL_FROM "mail@example.test"
+set_env E2E_FAKE_LOGIN 1
+convex env list 2>/dev/null | cut -d= -f1 | sort >"$LOG_DIR/env-names.log" || true
 
 convex dev --typecheck disable --tail-logs disable >"$LOG_DIR/convex.log" 2>&1 &
 CONVEX_PID=$!
