@@ -20,7 +20,7 @@ function extensionOf(fileName: string): string {
 
 export function checkedContentType(fileName: string, stored: string | undefined): string {
   if (stored === undefined) return OCTET_STREAM
-  const base = (stored.split(';')[0] ?? '').trim().toLowerCase()
+  const base = stored.replace(/;.*$/, '').trim().toLowerCase()
   if (base === OCTET_STREAM) return OCTET_STREAM
   const expected = TYPE_BY_EXTENSION[extensionOf(fileName)]
   if (expected === undefined) return OCTET_STREAM
