@@ -1,4 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react'
+import { signOut } from '../../global/authClient.ts'
 import { cssClass } from '../../global/cssClass.ts'
 import { AnnounceContext } from './announce.ts'
 import { localZone } from './format.ts'
@@ -6,6 +7,7 @@ import styles from './MailLayout.module.css'
 import { MailErrorBoundary } from './MailErrorBoundary.tsx'
 import { useMailSource } from './MailSourceContext.tsx'
 import { MessageList } from './MessageList.tsx'
+import { SignOutButton } from './SignOutButton.tsx'
 import { FolderLink } from './tree.tsx'
 import { FOLDERS, FOLDER_LABELS, type Folder, type MessageSummary } from './types.ts'
 
@@ -71,7 +73,10 @@ export function MailLayout({ children, ...props }: Props) {
         {source.isSample ? (
           <p className={c('sample')}>Sample data. Set VITE_CONVEX_URL to read your own mail.</p>
         ) : null}
-        <FolderNav folder={props.folder} />
+        <div className={c('bar')}>
+          <FolderNav folder={props.folder} />
+          <SignOutButton onSignOut={signOut} />
+        </div>
         <p role="status" className={c('status')}>
           {status}
         </p>

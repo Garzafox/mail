@@ -4,6 +4,8 @@ import {
   googleSignInUrl,
   SignInStartError,
   signInWithGoogle,
+  signOut,
+  SignOutError,
 } from './authClient.ts'
 
 const GOOGLE = 'https://accounts.google.com/o/oauth2/v2/auth?state=x'
@@ -54,5 +56,29 @@ describe('fetchConvexToken', () => {
     expect(await fetchConvexToken(reply({}, 401))).toBeNull()
     expect(await fetchConvexToken(reply({ token: 1 }))).toBeNull()
     expect(await fetchConvexToken(() => Promise.reject(new Error('offline')))).toBeNull()
+  })
+})
+
+describe('signOut', () => {
+  it('posts the sign-out to the same origin and then goes to the sign-in page', async () => {
+    const fetchFn = vi.fn(reply({ success: true }))
+    const go = vi.fn()
+    await signOut(fetchFn, go)
+    const [url, init] = fetchFn.mock.calls[0] ?? []
+    expect(url).toBe('/api/auth/sign-out')
+    expect(init).toMatchObject({ method: 'POST', credentials: 'same-origin' })
+    expect(go).toHaveBeenCalledExactlyOnceWith('/sign-in')
+  })
+
+  it('stays on the page when the server refuses', async () => {
+    const go = vi.fn()
+    await expect(signOut(reply({}, 403), go)).rejects.toThrow(SignOutError)
+    expect(go).not.toHaveBeenCalled()
+  })
+
+  it('stays on the page when the request fails', async () => {
+    const go = vi.fn()
+    await expect(signOut(() => Promise.reject(new Error('network')), go)).rejects.toThrow()
+    expect(go).not.toHaveBeenCalled()
   })
 })

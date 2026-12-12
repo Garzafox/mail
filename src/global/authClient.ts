@@ -3,6 +3,7 @@ export const GOOGLE_AUTH_ORIGIN = 'https://accounts.google.com'
 
 const SIGN_IN_URL = '/api/auth/sign-in/social'
 const TOKEN_URL = '/api/auth/convex/token'
+const SIGN_OUT_URL = '/api/auth/sign-out'
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>
 
@@ -30,6 +31,29 @@ export async function googleSignInUrl(fetchFn: Fetch = fetch): Promise<string> {
   const url = stringField(await response.json(), 'url')
   if (url === null || new URL(url).origin !== GOOGLE_AUTH_ORIGIN) throw new SignInStartError()
   return url
+}
+
+export class SignOutError extends Error {
+  constructor() {
+    super('SIGN_OUT_FAILED')
+    this.name = 'SignOutError'
+  }
+}
+
+export async function signOut(
+  fetchFn: Fetch = fetch,
+  go: (url: string) => void = (url) => {
+    window.location.assign(url)
+  },
+): Promise<void> {
+  const response = await fetchFn(SIGN_OUT_URL, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+  })
+  if (!response.ok) throw new SignOutError()
+  go(SIGN_IN_PATH)
 }
 
 export async function signInWithGoogle(
