@@ -14,6 +14,7 @@ const CONFIG: DnsConfig = {
   domain: 'example.test',
   mailHost: 'mail.example.test',
   dkimSelector: 'sel',
+  spfHost: null,
   spfInclude: 'spf.example.test',
   mxHost: 'inbound.example.test',
   mailIp: '203.0.113.7',
@@ -128,6 +129,17 @@ describe('runChecks', () => {
     expect(await failedIds(none)).toEqual(['SPF'])
     expect(await failedIds(two)).toEqual(['SPF'])
     expect(await failedIds(wrong)).toEqual(['SPF'])
+  })
+
+  it('reads the SPF record at spfHost when the config sets it', async () => {
+    const config = { ...CONFIG, spfHost: 'send.example.test', spfInclude: null }
+    const { 'TXT example.test': _removed, ...rest } = GOOD
+    const table = {
+      ...rest,
+      'TXT send.example.test': 'send.example.test. 300 IN TXT "v=spf1 ip4:203.0.113.9 ~all"',
+    }
+    expect(await failedIds(table, config)).toEqual([])
+    expect(await failedIds(rest, config)).toEqual(['SPF'])
   })
 
   it('fails the DKIM check on a missing or revoked key', async () => {
