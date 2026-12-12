@@ -13,9 +13,9 @@ TOTAL_STAGES=0
 
 _STAGE_INDEX=0
 ENV_FILE="${ENV_FILE:-.env}"
-WRITTEN_ENV=()    # KEYs written to ENV_FILE this run
-WRITTEN_SECRET=() # secret NAMEs set this run
-SKIPPED=()        # things we couldn't do (e.g. gh missing)
+WRITTEN_ENV=()
+WRITTEN_SECRET=()
+SKIPPED=()
 
 _clear() {
   [[ -t 1 ]] || return 0
@@ -75,7 +75,7 @@ _existing() {
   if [[ "$value" == \'*\' ]]; then value="${value:1:${#value}-2}"; value="${value//"$sq"/\'}"
   elif [[ "$value" == \"*\" ]]; then
     value="${value:1:${#value}-2}"
-    [[ "$value" == *[\\\$\"]* ]] && return 1   # escapes, $ or ": can't decode safely; ask again
+    [[ "$value" == *[\\\$\"]* ]] && return 1
   fi
   printf '%s' "$value"
 }
@@ -158,7 +158,7 @@ finish() {
 
 run_wizard() {
 
-REPO="/Users/gerardogalan/Code/mail"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONVEX_DEPLOYMENT_NAME="precise-owl-491"
 CONVEX_SITE="https://precise-owl-491.convex.site"
 CONVEX_CLI="convex@1.51.1"
