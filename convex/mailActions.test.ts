@@ -181,3 +181,72 @@ describe('mailCleanup:purgeTrash (30 day cleanup)', () => {
     expect(view?.thread.unreadCount).toBe(1)
   })
 })
+
+describe('mailCleanup:purgeOrphanUploads (orphan file cleanup)', () => {
+  async function store(t: ReturnType<typeof owner>, when: number) {
+    vi.useFakeTimers()
+    vi.setSystemTime(when)
+    const id = await t.run((ctx) => ctx.storage.store(new Blob(['x'])))
+    vi.useRealTimers()
+    return id
+  }
+
+  async function exists(t: ReturnType<typeof owner>, id: Awaited<ReturnType<typeof store>>) {
+    return t.run(async (ctx) => (await ctx.storage.getUrl(id)) !== null)
+  }
+
+  function runAt(t: ReturnType<typeof owner>, when: number) {
+    vi.useFakeTimers()
+    vi.setSystemTime(when)
+    return t.mutation(internal.mailCleanup.purgeOrphanUploads, {})
+  }
+
+  it('deletes an old file without a row and keeps a young one', async () => {
+    const t = owner()
+    const old = await store(t, T0)
+    const young = await store(t, T0 + DAY_MS + 1000)
+    expect(await runAt(t, T0 + DAY_MS + 5000)).toBe(1)
+    expect(await exists(t, old)).toBe(false)
+    expect(await exists(t, young)).toBe(true)
+  })
+
+  it('keeps an old file that an attachment row or a body field uses', async () => {
+    const t = owner()
+    const stored = await t.mutation(
+      internal.ingest.storeMessage,
+      inbound('keep', {
+        sortAt: T0,
+        attachments: [{ fileName: 'a.txt', contentType: 'text/plain', size: 1 }],
+      }),
+    )
+    const attached = await store(t, T0)
+    const body = await store(t, T0)
+    const [attachmentId] = stored.attachmentIds
+    if (attachmentId === undefined) throw new Error('no attachment')
+    await t.mutation(internal.ingest.setAttachmentStored, { id: attachmentId, storageId: attached })
+    await t.run(async (ctx) => {
+      const row = await ctx.db.query('messages').first()
+      if (row === null) throw new Error('no message')
+      await ctx.db.patch(row._id, { bodyTextFile: body })
+    })
+    expect(await runAt(t, T0 + 2 * DAY_MS)).toBe(0)
+    expect(await exists(t, attached)).toBe(true)
+    expect(await exists(t, body)).toBe(true)
+  })
+
+  it('does nothing when the kill switch is set', async () => {
+    const t = owner()
+    const old = await store(t, T0)
+    vi.stubEnv('FLAG_KILL_MAIL_PURGE_ORPHAN_UPLOADS', '1')
+    expect(await runAt(t, T0 + 2 * DAY_MS)).toBe(0)
+    expect(await exists(t, old)).toBe(true)
+  })
+
+  it('scans one page of 100 files and schedules the next page', async () => {
+    const t = owner()
+    for (let i = 0; i < 101; i += 1) await store(t, T0 + i)
+    expect(await runAt(t, T0 + 2 * DAY_MS)).toBe(100)
+    const left = await t.run((ctx) => ctx.db.system.query('_storage').collect())
+    expect(left).toHaveLength(1)
+  })
+})
