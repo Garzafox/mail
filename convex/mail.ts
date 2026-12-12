@@ -45,19 +45,13 @@ export const getThread = allowedQuery({
           .take(MAIL_LIMITS.attachmentsPerMessage),
       ),
     )
-    const bodies = await Promise.all(
-      messages.map(async (message) => ({
-        textUrl: message.bodyTextFile ? await ctx.storage.getUrl(message.bodyTextFile) : null,
-        htmlUrl: message.bodyHtmlFile ? await ctx.storage.getUrl(message.bodyHtmlFile) : null,
-      })),
-    )
     return {
       thread,
-      messages: messages.map((message, i) => ({
+      messages: messages.map(({ bodyTextFile, bodyHtmlFile, ...message }, i) => ({
         message,
         attachments: (attachments[i] ?? []).map(({ storageId: _storage, ...row }) => row),
-        bodyTextUrl: bodies[i]?.textUrl ?? null,
-        bodyHtmlUrl: bodies[i]?.htmlUrl ?? null,
+        bodyTextInFile: bodyTextFile !== undefined,
+        bodyHtmlInFile: bodyHtmlFile !== undefined,
       })),
     }
   },

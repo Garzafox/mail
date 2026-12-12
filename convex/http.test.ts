@@ -50,6 +50,13 @@ describe('GET /attachment', () => {
     expect((await other.fetch(`/attachment?id=${id}`)).status).toBe(403)
   })
 
+  it('refuses a session whose address is not verified', async () => {
+    const { t, id, storageId } = await seed()
+    await t.mutation(internal.ingest.setAttachmentStored, { id, storageId })
+    const unverified = t.withIdentity({ subject: 's1', email: OWNER, emailVerified: false })
+    expect((await unverified.fetch(`/attachment?id=${id}`)).status).toBe(403)
+  })
+
   it('returns 404 for a pending attachment and for a bad id', async () => {
     const { t, id } = await seed()
     const me = t.withIdentity({ subject: 's1', email: OWNER, emailVerified: true })
@@ -85,6 +92,68 @@ describe('OPTIONS /attachment', () => {
       method: 'OPTIONS',
       headers: { origin: 'https://evil.example.test' },
     })
+    expect(bad.status).toBe(403)
+  })
+})
+
+async function seedBody() {
+  const t = convexTest(schema, modules)
+  const file = await t.run((ctx) =>
+    ctx.storage.store(new Blob(['<script>x</script>'], { type: 'text/html' })),
+  )
+  const stored = await t.mutation(
+    internal.ingest.storeMessage,
+    inbound('big', { bodyText: undefined, bodyHtmlFile: file }),
+  )
+  return { t, id: stored.messageDocId }
+}
+
+describe('GET /body', () => {
+  it('refuses no session, another account and an unverified address', async () => {
+    const { t, id } = await seedBody()
+    const url = `/body?id=${id}&part=html`
+    expect((await t.fetch(url)).status).toBe(401)
+    const other = t.withIdentity({
+      subject: 's2',
+      email: 'other@example.test',
+      emailVerified: true,
+    })
+    expect((await other.fetch(url)).status).toBe(403)
+    const unverified = t.withIdentity({ subject: 's1', email: OWNER, emailVerified: false })
+    const refused = await unverified.fetch(url)
+    expect(refused.status).toBe(403)
+    expect(await refused.text()).toBe('')
+  })
+
+  it('returns 404 for a part with no file, a bad part and a bad id', async () => {
+    const { t, id } = await seedBody()
+    const me = t.withIdentity({ subject: 's1', email: OWNER, emailVerified: true })
+    expect((await me.fetch(`/body?id=${id}&part=text`)).status).toBe(404)
+    expect((await me.fetch(`/body?id=${id}&part=raw`)).status).toBe(404)
+    expect((await me.fetch('/body?id=nope&part=html')).status).toBe(404)
+    expect((await me.fetch('/body?part=html')).status).toBe(404)
+  })
+
+  it('sends the body as private plain text that no browser can render', async () => {
+    const { t, id } = await seedBody()
+    const me = t.withIdentity({ subject: 's1', email: OWNER, emailVerified: true })
+    const response = await me.fetch(`/body?id=${id}&part=html`)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8')
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(response.headers.get('content-security-policy')).toBe("default-src 'none'; sandbox")
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    expect(response.headers.get('access-control-allow-origin')).toBe(ORIGIN)
+    expect(await response.text()).toBe('<script>x</script>')
+  })
+})
+
+describe('OPTIONS /body', () => {
+  it('answers the app origin only', async () => {
+    const t = convexTest(schema, modules)
+    const ok = await t.fetch('/body', { method: 'OPTIONS', headers: { origin: ORIGIN } })
+    expect(ok.status).toBe(204)
+    const bad = await t.fetch('/body', { method: 'OPTIONS', headers: { origin: 'https://x.test' } })
     expect(bad.status).toBe(403)
   })
 })

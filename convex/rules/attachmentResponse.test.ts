@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  bodyHeaders,
   contentDisposition,
   downloadHeaders,
   originAllowed,
@@ -31,6 +32,17 @@ describe('contentDisposition', () => {
 describe('contentDisposition with quote marks', () => {
   it('encodes the characters that encodeURIComponent leaves alone', () => {
     expect(contentDisposition("a(1)*'.txt")).toContain("filename*=UTF-8''a%281%29%2A%27.txt")
+  })
+})
+
+describe('bodyHeaders', () => {
+  it('sends a body as private plain text that no browser can render', () => {
+    const headers = bodyHeaders('https://a.example.test')
+    expect(headers['content-type']).toBe('text/plain; charset=utf-8')
+    expect(headers['x-content-type-options']).toBe('nosniff')
+    expect(headers['content-security-policy']).toBe("default-src 'none'; sandbox")
+    expect(headers['cache-control']).toBe('private, no-store')
+    expect(headers['access-control-allow-origin']).toBe('https://a.example.test')
   })
 })
 

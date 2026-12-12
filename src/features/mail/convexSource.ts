@@ -46,7 +46,7 @@ function useThread(threadId: string): ThreadState {
   if (id === null || view === null) return { status: 'missing' }
   if (view === undefined) return { status: 'loading' }
   const messages: MessageView[] = view.messages.map(
-    ({ message, attachments, bodyTextUrl, bodyHtmlUrl }) => ({
+    ({ message, attachments, bodyTextInFile, bodyHtmlInFile }) => ({
       key: message._id,
       direction: message.direction,
       folder: message.folder,
@@ -60,8 +60,9 @@ function useThread(threadId: string): ThreadState {
       body: {
         text: message.bodyText,
         html: message.bodyHtml,
-        textUrl: bodyTextUrl,
-        htmlUrl: bodyHtmlUrl,
+        messageId: message._id,
+        textInFile: bodyTextInFile,
+        htmlInFile: bodyHtmlInFile,
       },
       attachments: attachments.map((a) => ({
         id: a._id,

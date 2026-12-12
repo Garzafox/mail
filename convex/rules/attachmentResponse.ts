@@ -42,6 +42,19 @@ export function downloadHeaders(name: string, origin: string): Record<string, st
   }
 }
 
+export function bodyHeaders(origin: string): Record<string, string> {
+  return {
+    'content-type': 'text/plain; charset=utf-8',
+    'content-disposition': 'attachment; filename="body.txt"',
+    'x-content-type-options': 'nosniff',
+    'content-security-policy': "default-src 'none'; sandbox",
+    'cache-control': 'private, no-store',
+    'cross-origin-resource-policy': 'cross-origin',
+    'access-control-allow-origin': origin,
+    vary: 'origin',
+  }
+}
+
 export function preflightHeaders(origin: string): Record<string, string> {
   return {
     'access-control-allow-origin': origin,

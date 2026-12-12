@@ -52,7 +52,7 @@ async function loadModules() {
   return Object.fromEntries(entries)
 }
 
-const GUARDED_HTTP_ROUTES: readonly string[] = ['/attachment']
+const GUARDED_HTTP_ROUTES: readonly string[] = ['/attachment', '/body']
 
 describe('Convex authorization coverage', () => {
   it('guards every public function that is not in the allowlist', async () => {

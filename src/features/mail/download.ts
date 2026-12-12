@@ -13,20 +13,54 @@ export function attachmentUrl(siteUrl: string, id: string): string {
   return url.toString()
 }
 
+export type BodyPart = 'text' | 'html'
+
+export function bodyUrl(siteUrl: string, messageId: string, part: BodyPart): string {
+  const url = new URL('/body', siteUrl)
+  url.searchParams.set('id', messageId)
+  url.searchParams.set('part', part)
+  return url.toString()
+}
+
+async function fetchAuthorized(
+  url: string | null,
+  token: string | null,
+  fetchFn: Fetch,
+  signal?: AbortSignal,
+): Promise<Response> {
+  if (url === null) throw new DownloadError('NO_SITE_URL')
+  if (!token) throw new DownloadError('NO_SESSION')
+  const response = await fetchFn(url, {
+    headers: { authorization: `Bearer ${token}` },
+    credentials: 'omit',
+    ...(signal === undefined ? {} : { signal }),
+  })
+  if (!response.ok) throw new DownloadError('REFUSED')
+  return response
+}
+
 export async function fetchAttachment(
   siteUrl: string | undefined,
   id: string,
   token: string | null,
   fetchFn: Fetch = fetch,
 ): Promise<Blob> {
-  if (siteUrl === undefined) throw new DownloadError('NO_SITE_URL')
-  if (!token) throw new DownloadError('NO_SESSION')
-  const response = await fetchFn(attachmentUrl(siteUrl, id), {
-    headers: { authorization: `Bearer ${token}` },
-    credentials: 'omit',
-  })
-  if (!response.ok) throw new DownloadError('REFUSED')
-  return response.blob()
+  const url = siteUrl === undefined ? null : attachmentUrl(siteUrl, id)
+  return (await fetchAuthorized(url, token, fetchFn)).blob()
+}
+
+export type BodyRequest = Readonly<{
+  siteUrl: string | undefined
+  messageId: string
+  part: BodyPart
+  token: string | null
+  signal?: AbortSignal
+}>
+
+export async function fetchBody(request: BodyRequest, fetchFn: Fetch = fetch): Promise<string> {
+  const { siteUrl, messageId, part, token, signal } = request
+  const url = siteUrl === undefined ? null : bodyUrl(siteUrl, messageId, part)
+  return (await fetchAuthorized(url, token, fetchFn, signal)).text()
 }
 
 export function saveBlob(blob: Blob, fileName: string): void {

@@ -111,6 +111,21 @@ describe('mail:getThread', () => {
     expect(view?.thread.messageCount).toBe(3)
   })
 
+  it('returns no storage URL for a body in a file', async () => {
+    const t = owner()
+    const [text, html] = await t.run(async (ctx) => [
+      await ctx.storage.store(new Blob(['large text'], { type: 'text/plain' })),
+      await ctx.storage.store(new Blob(['<p>large</p>'], { type: 'text/plain' })),
+    ])
+    await t.mutation(
+      internal.ingest.storeMessage,
+      inbound('big', { bodyText: undefined, bodyTextFile: text, bodyHtmlFile: html }),
+    )
+    const view = await t.query(api.mail.getThread, { threadId: threadKey('big') })
+    expect(JSON.stringify(view)).not.toMatch(/https?:/)
+    expect(view?.messages[0]).toMatchObject({ bodyTextInFile: true, bodyHtmlInFile: true })
+  })
+
   it('returns null for an unknown thread', async () => {
     expect(await owner().query(api.mail.getThread, { threadId: threadKey('none') })).toBeNull()
   })

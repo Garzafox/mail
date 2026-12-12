@@ -7,7 +7,13 @@ export type SampleRow = Readonly<{
   deliveryStatus?: DeliveryStatus
 }>
 
-const NONE = { text: undefined, html: undefined, textUrl: null, htmlUrl: null } as const
+const NONE = {
+  text: undefined,
+  html: undefined,
+  messageId: '',
+  textInFile: false,
+  htmlInFile: false,
+} as const
 const OWNER = 'owner@example.test'
 const DAY = 24 * 60 * 60 * 1000
 const BASE = 1796916600000
