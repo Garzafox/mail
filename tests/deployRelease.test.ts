@@ -197,6 +197,7 @@ function preflight(
       DEPLOY_ENV: 'production',
       SOPS_AGE_KEY: 'AGE-SECRET-KEY-TEST',
       VITE_CONVEX_URL: 'https://example.test',
+      VITE_CONVEX_SITE_URL: 'https://example.test',
       GITHUB_OUTPUT: output,
       ...env,
     },
@@ -237,6 +238,15 @@ describe('deploy-preflight.sh', () => {
     expect(result.code).toBe(1)
     expect(result.output).toBe('ready=false\n')
     expect(result.out).toContain('::error')
+  })
+
+  it('fails red when the environment has no VITE_CONVEX_SITE_URL', async () => {
+    const result = await preflight(repoWith('prod.ci.enc.yaml'), fakeSops(REAL), {
+      VITE_CONVEX_SITE_URL: '',
+    })
+    expect(result.code).toBe(1)
+    expect(result.output).toBe('ready=false\n')
+    expect(result.out).toContain('no VITE_CONVEX_SITE_URL variable')
   })
 
   it('fails red and names each placeholder value, never a value', async () => {

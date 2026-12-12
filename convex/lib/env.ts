@@ -1,23 +1,9 @@
 import { z } from 'zod'
 import { type Email, emailOf } from './brand'
+import { CONVEX_ENV_NAMES, type CONVEX_SECRET_NAMES } from './envNames'
 import { flagEnvNames } from './flags'
 
-export const CONVEX_SECRET_NAMES = [
-  'ALLOWED_EMAIL',
-  'GOOGLE_CLIENT_ID',
-  'GOOGLE_CLIENT_SECRET',
-  'BETTER_AUTH_SECRET',
-  'RESEND_API_KEY',
-  'RESEND_WEBHOOK_SECRET',
-] as const
-
-export const CONVEX_ENV_NAMES = [
-  'APP_ENV',
-  'SITE_URL',
-  'MAIL_FROM',
-  'E2E_FAKE_LOGIN',
-  ...CONVEX_SECRET_NAMES,
-] as const
+export { CONVEX_ENV_NAMES, CONVEX_SECRET_NAMES } from './envNames'
 
 export const PRODUCTION_ORIGIN = 'https://mail.gggfox.com'
 

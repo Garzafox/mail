@@ -40,11 +40,25 @@ The preflight script `.github/scripts/deploy-preflight.sh` fails the job red, wi
 
 1. The environment has no `SOPS_AGE_KEY`.
 2. The secrets file of the environment does not exist.
-3. The environment has no `VITE_CONVEX_URL` variable.
+3. The environment has no `VITE_CONVEX_URL` or no `VITE_CONVEX_SITE_URL` variable.
 4. A value in the file is empty or `PLACEHOLDER`.
 5. The key cannot decrypt the file.
 
 The job never skips green. A green run that deployed nothing hid a missing secret on 2026-12-12.
+
+### Convex config check
+
+1. After the preflight, and before any build or deploy, the job runs `convex env list --names-only` against the Convex deployment of the environment. The CLI sends names only. No value leaves Convex.
+2. `scripts/convex-config-check-cli.ts` reads the names from the pipe. It fails the job red with one `::error::` for each missing name of `CONVEX_ENV_NAMES`. It also fails when the deployment sets `E2E_FAKE_LOGIN`.
+3. The list of names is in `convex/lib/envNames.ts`. That file has no import, thus Node runs the script without a build step.
+4. The check reads the environment of the deployment, not the new code. A new name in `CONVEX_ENV_NAMES` therefore fails the deploy until the owner sets it. This is the intended order: set the value first, then deploy.
+5. The check runs also for an image-only rollback (`convex: false`). A missing name is a fault in both cases.
+
+### Smoke check
+
+1. After the health gate passes, the job runs `pnpm run smoke:check` for the environment. `docs/smoke-check.md` lists the checks.
+2. The check expects the flag `mail.ingest` on. Set the variable `SMOKE_INGEST_OFF` to `true` in the GitHub Environment when the flag is off on purpose.
+3. A failed smoke check makes the run red. It does not roll back: the health gate passed, so the new release serves pages. The owner reads the failed check and uses `docs/runbooks/rollback.md`.
 
 ### Secrets reach the called workflow
 
@@ -65,5 +79,5 @@ The environment is set in the job of `deploy.yml`, not in the caller job. The ca
 
 1. Easier: each merge reaches staging with no manual step. A bad image goes back to the last good image without a person.
 2. Harder: the owner sets up two environments. Production and staging build two images of one commit.
-3. Checks: `tests/deployRelease.test.ts` tests the preflight failures, the health gate failure and the rollback. `tests/deployWorkflow.test.ts` tests the triggers, the environment, the permissions and the secret names. `tests/workflows.test.ts` checks the SHA pins and the timeouts.
-4. Not done yet: the staging and production config checks of `STANDARDS.md` section 9. They need a config check function in Convex.
+3. Checks: `tests/deployRelease.test.ts` tests the preflight failures, the health gate failure and the rollback. `tests/deployWorkflow.test.ts` tests the triggers, the environment, the permissions, the secret names, the place of the config check and the smoke check. `scripts/convex-config-check.test.ts` tests the missing-name failure and the all-set pass. `tests/workflows.test.ts` checks the SHA pins and the timeouts.
+4. Not done yet: the list of expected staging problems and the Convex rollback script of `STANDARDS.md` section 9.

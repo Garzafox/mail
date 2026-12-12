@@ -35,6 +35,10 @@ if [ -z "${VITE_CONVEX_URL:-}" ]; then
 	fail "The GitHub Environment $DEPLOY_ENV has no VITE_CONVEX_URL variable."
 fi
 
+if [ -z "${VITE_CONVEX_SITE_URL:-}" ]; then
+	fail "The GitHub Environment $DEPLOY_ENV has no VITE_CONVEX_SITE_URL variable."
+fi
+
 if ! json="$(sops decrypt --output-type json "$secrets_file")"; then
 	echo "::error title=Deploy preflight::SOPS_AGE_KEY cannot decrypt $secrets_file. Nothing was deployed."
 	exit 1
