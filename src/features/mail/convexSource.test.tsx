@@ -36,6 +36,21 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
+describe('convexSource.useHealth', () => {
+  it('is loading, then ready with the query result', () => {
+    convex.query.mockReturnValueOnce(undefined)
+    expect(renderHook(() => convexSource.useHealth()).result.current).toEqual({
+      status: 'loading',
+    })
+    const health = { sendOn: true }
+    convex.query.mockReturnValueOnce(health)
+    expect(renderHook(() => convexSource.useHealth()).result.current).toEqual({
+      status: 'ready',
+      health,
+    })
+  })
+})
+
 describe('convexSource.useList', () => {
   it('is loading on the first page', () => {
     convex.paginated.mockReturnValue({ results: [], status: 'LoadingFirstPage', loadMore: vi.fn() })

@@ -6,6 +6,7 @@ import {
   StorageIdSchema,
   type DeliveryView,
   type Draft,
+  type SendHealth,
   type ReplyMode,
   type SendPayload,
 } from './composeModel.ts'
@@ -32,6 +33,12 @@ export function useInitialDraft(target: ReplyTarget | undefined): DraftState {
       bodyText: '',
     },
   }
+}
+
+export function useSendHealth(): SendHealth | undefined {
+  const health = useQuery(api.mail.health, {})
+  if (health === undefined) return undefined
+  return { sendOn: health.sendOn, sentToday: health.sentToday, sendsPerDay: health.sendsPerDay }
 }
 
 export function useSendMail(target: ReplyTarget | undefined) {

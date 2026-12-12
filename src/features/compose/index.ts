@@ -3,6 +3,7 @@ export { SentPanel } from './DeliveryStatus.tsx'
 export type { ReplyMode } from './composeModel.ts'
 export {
   useInitialDraft,
+  useSendHealth,
   useSendMail,
   useSendStatus,
   useUpload,

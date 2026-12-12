@@ -1,5 +1,8 @@
 import type { Id } from '../../../convex/_generated/dataModel'
+import type { MailHealth } from '../../../convex/rules/health'
 import type { DeliveryStatus } from '../../global/DeliveryBadge.tsx'
+
+export type { MailHealth }
 
 export const FOLDERS = ['inbox', 'sent', 'archive', 'trash'] as const
 
@@ -71,6 +74,8 @@ export type MessageView = Readonly<{
   isRead: boolean
   body: MessageBody
   attachments: readonly AttachmentView[]
+  deliveryStatus?: DeliveryStatus
+  deliveryError?: string
 }>
 
 export type ThreadState =
@@ -97,8 +102,12 @@ export type MailActions = Readonly<{
   download: (attachment: AttachmentView) => Promise<void>
 }>
 
+export type HealthState =
+  Readonly<{ status: 'loading' }> | Readonly<{ status: 'ready'; health: MailHealth }>
+
 export type MailSource = Readonly<{
   isSample: boolean
+  useHealth: () => HealthState
   useList: (folder: Folder, unreadOnly: boolean) => ListState
   useUnreadCount: () => UnreadCount
   useThread: (threadId: string) => ThreadState

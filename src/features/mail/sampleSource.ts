@@ -5,6 +5,7 @@ import { SAMPLE_ROWS, type SampleRow } from './sampleData.ts'
 import type {
   BulkAction,
   Folder,
+  HealthState,
   ListState,
   MailActions,
   MailSource,
@@ -168,8 +169,28 @@ function useActions(): MailActions {
   return actions
 }
 
+const SAMPLE_HEALTH: HealthState = {
+  status: 'ready',
+  health: {
+    ingestOn: true,
+    sendOn: false,
+    lastReceivedAt: NOW - 2 * 60 * 60 * 1000,
+    lastSentAt: NOW - 26 * 60 * 60 * 1000,
+    failedWebhooks24h: 2,
+    failedWebhooksCapped: false,
+    badSends: 1,
+    sentToday: 3,
+    sendsPerDay: 100,
+  },
+}
+
+function useHealth(): HealthState {
+  return SAMPLE_HEALTH
+}
+
 export const sampleSource: MailSource = {
   isSample: true,
+  useHealth,
   useList,
   useUnreadCount,
   useThread,

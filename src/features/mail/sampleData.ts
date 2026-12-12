@@ -156,4 +156,20 @@ export const SAMPLE_ROWS: readonly SampleRow[] = [
       body: { ...NONE, text: 'Your receipt for November is attached.' },
     }),
   },
+  {
+    threadId: 't7@example.test',
+    message: message('m7', {
+      direction: 'outbound',
+      folder: 'sent',
+      from: OWNER,
+      to: ['grace@example.test'],
+      subject: 'Invoice question',
+      isRead: true,
+      sortAt: BASE - 26 * 60 * 60 * 1000,
+      body: { ...NONE, text: 'Can you send the invoice again?' },
+      deliveryStatus: 'bounced',
+      deliveryError: 'mailbox_full',
+    }),
+    deliveryStatus: 'bounced',
+  },
 ]

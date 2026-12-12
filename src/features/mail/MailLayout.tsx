@@ -4,6 +4,7 @@ import { signOut } from '../../global/authClient.ts'
 import { cssClass } from '../../global/cssClass.ts'
 import { AnnounceContext, useAnnounce } from './announce.ts'
 import { localZone } from './format.ts'
+import { HealthLine } from './HealthLine.tsx'
 import styles from './MailLayout.module.css'
 import { MailErrorBoundary } from './MailErrorBoundary.tsx'
 import { useMailSource } from './MailSourceContext.tsx'
@@ -156,6 +157,9 @@ export function MailLayout({ children, ...props }: Props) {
             <SignOutButton onSignOut={signOut} />
           </div>
         </div>
+        <MailErrorBoundary label="the health summary">
+          <HealthLine now={props.now} />
+        </MailErrorBoundary>
         <p role="status" className={c('status')}>
           {status}
         </p>

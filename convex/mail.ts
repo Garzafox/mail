@@ -10,6 +10,10 @@ import { vThreadId } from './lib/brand'
 import { clampPage, MAIL_LIMITS } from './lib/mailLimits'
 import type { Doc } from './_generated/dataModel'
 import { vFolder } from './schema'
+import { convexEnv } from './lib/env'
+import { resolveFlag } from './lib/flags'
+import { summarizeHealth } from './rules/health'
+import { SEND_BUCKETS } from './rules/sendQuota'
 
 export const listFolder = allowedQuery({
   args: {
@@ -152,6 +156,35 @@ function mover(action: FolderAction) {
 export const archiveThread = allowedMutation({ args: moveArgs, handler: mover('archive') })
 export const trashThread = allowedMutation({ args: moveArgs, handler: mover('trash') })
 export const restoreThread = allowedMutation({ args: moveArgs, handler: mover('restore') })
+
+export const health = allowedQuery({
+  args: {},
+  handler: async (ctx) => {
+    const env = convexEnv()
+    const webhooks = await ctx.db
+      .query('webhookLog')
+      .withIndex('by_received')
+      .order('desc')
+      .take(MAIL_LIMITS.healthWebhookRows)
+    const sent = await ctx.db
+      .query('messages')
+      .withIndex('by_folder_sort', (q) => q.eq('folder', 'sent'))
+      .order('desc')
+      .take(MAIL_LIMITS.healthSentRows)
+    const day = await ctx.db
+      .query('sendLimits')
+      .withIndex('by_bucket', (q) => q.eq('bucket', SEND_BUCKETS.day))
+      .unique()
+    return summarizeHealth({
+      now: nowMs(),
+      webhooks,
+      sent,
+      day,
+      ingestOn: resolveFlag('mail.ingest', env.flags).value,
+      sendOn: resolveFlag('mail.send', env.flags).value,
+    })
+  },
+})
 
 const vBulkAction = v.union(v.literal('archive'), v.literal('trash'), v.literal('unread'))
 

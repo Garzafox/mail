@@ -50,6 +50,32 @@ function show(messages: readonly MessageView[]) {
   render(<RouterProvider router={router} />)
 }
 
+describe('ThreadView delivery banner', () => {
+  const out: MessageView = { ...base, key: 'o', direction: 'outbound', folder: 'sent' }
+
+  it('shows an alert with the reason code for a bounced send', async () => {
+    show([{ ...out, deliveryStatus: 'bounced', deliveryError: 'mailbox_full' }])
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('This message was not delivered (Bounced).')
+    expect(alert).toHaveTextContent('Reason code: mailbox_full.')
+  })
+
+  it('shows an alert for a failed send without a code', async () => {
+    show([{ ...out, deliveryStatus: 'failed' }])
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not sent')
+  })
+
+  it('shows no alert for a delivered, unknown or received message', async () => {
+    show([
+      { ...out, key: 'd', deliveryStatus: 'delivered' },
+      { ...out, key: 'n' },
+      { ...base, key: 'r', deliveryStatus: 'bounced' },
+    ])
+    await screen.findByRole('heading', { level: 2, name: 'Hello' })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
 describe('ThreadView reply links', () => {
   it('links Reply and Reply all to the last received message', async () => {
     show([

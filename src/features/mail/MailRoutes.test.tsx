@@ -107,7 +107,10 @@ describe('the conversation route', () => {
 
   it('shows a clear text for a conversation that does not exist', async () => {
     open('/sample/mail/inbox/nope%40example.test')
-    expect(await screen.findByRole('alert')).toHaveTextContent('does not exist')
+    expect(await screen.findByText(/This conversation does not exist/)).toHaveAttribute(
+      'role',
+      'alert',
+    )
     expect(screen.getByRole('link', { name: 'Back to inbox' })).toBeInTheDocument()
   })
 

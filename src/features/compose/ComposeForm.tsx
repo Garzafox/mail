@@ -11,6 +11,7 @@ import {
   type AttachedFile,
   type Draft,
   type RecipientField as Field,
+  type SendHealth,
   type SendPayload,
 } from './composeModel.ts'
 import { RecipientField } from './RecipientField.tsx'
@@ -28,6 +29,7 @@ type Props = Readonly<{
   cancel: ReactNode
   onSend: (payload: SendPayload) => Promise<void>
   onUpload: (file: File) => Promise<Id<'_storage'>>
+  health?: SendHealth | undefined
 }>
 
 function useAttachments(onUpload: Props['onUpload'], setError: (text: string | null) => void) {
@@ -143,7 +145,27 @@ function DraftFields({ draft, setDraft, showCopies, onShowCopies }: FieldsProps)
   )
 }
 
-export function ComposeForm({ heading, initial, cancel, onSend, onUpload }: Props) {
+export function quotaText(health: SendHealth): string {
+  return `Sent ${String(health.sentToday)} of ${String(health.sendsPerDay)} today`
+}
+
+function SendHealthNotice({ health }: Readonly<{ health: SendHealth | undefined }>) {
+  if (health === undefined) return null
+  const full = health.sentToday >= health.sendsPerDay
+  return (
+    <>
+      {health.sendOn ? null : (
+        <p className={c('formError')}>Sending is off. The app sends no mail.</p>
+      )}
+      <p className={c(full ? 'formError' : 'muted')} role="status">
+        {quotaText(health)}
+        {full ? '. The daily limit is reached.' : ''}
+      </p>
+    </>
+  )
+}
+
+export function ComposeForm({ heading, initial, cancel, onSend, onUpload, health }: Props) {
   const headingId = useId()
   const [draft, setDraft] = useState<Draft>(initial)
   const [sendKey] = useState(newSendKey)
@@ -174,6 +196,7 @@ export function ComposeForm({ heading, initial, cancel, onSend, onUpload }: Prop
       <h1 id={headingId} className={c('heading')}>
         {heading}
       </h1>
+      <SendHealthNotice health={health} />
       <DraftFields
         draft={draft}
         setDraft={setDraft}

@@ -7,6 +7,7 @@ import { clientEnv } from '../../global/env.ts'
 import { useTokenGetter } from './authToken.ts'
 import { fetchAttachment, saveBlob } from './download.ts'
 import type {
+  HealthState,
   ListState,
   MailActions,
   MailSource,
@@ -76,6 +77,8 @@ function useThread(threadId: string): ThreadState {
         textInFile: bodyTextInFile,
         htmlInFile: bodyHtmlInFile,
       },
+      ...(message.deliveryStatus === undefined ? {} : { deliveryStatus: message.deliveryStatus }),
+      ...(message.deliveryError === undefined ? {} : { deliveryError: message.deliveryError }),
       attachments: attachments.map((a) => ({
         id: a._id,
         fileName: a.fileName,
@@ -91,6 +94,11 @@ function useThread(threadId: string): ThreadState {
     unreadCount: view.thread.unreadCount,
     messages,
   }
+}
+
+function useHealth(): HealthState {
+  const health = useQuery(api.mail.health, {})
+  return health === undefined ? { status: 'loading' } : { status: 'ready', health }
 }
 
 function useActions(): MailActions {
@@ -130,6 +138,7 @@ function useActions(): MailActions {
 
 export const convexSource: MailSource = {
   isSample: false,
+  useHealth,
   useList,
   useThread,
   useUnreadCount,

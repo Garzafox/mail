@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { cssClass } from '../../global/cssClass.ts'
+import { DeliveryBadge, STATUS_TEXT } from '../../global/DeliveryBadge.tsx'
 import { AttachmentList } from './AttachmentList.tsx'
 import { formatFullDate } from './format.ts'
 import { MessageBodyView } from './MessageBody.tsx'
@@ -36,6 +37,23 @@ function Address({ label, list }: Readonly<{ label: string; list: readonly strin
   )
 }
 
+const BAD_DELIVERY = ['bounced', 'complained', 'failed'] as const
+
+function DeliveryBanner({ message }: Readonly<{ message: MessageView }>) {
+  const status = message.deliveryStatus
+  if (message.direction !== 'outbound' || status === undefined) return null
+  if (!BAD_DELIVERY.some((bad) => bad === status)) return null
+  return (
+    <p role="alert" className={c('deliveryBanner')}>
+      <DeliveryBadge status={status} />
+      <span>
+        This message was not delivered ({STATUS_TEXT[status]}).
+        {message.deliveryError === undefined ? '' : ` Reason code: ${message.deliveryError}.`}
+      </span>
+    </p>
+  )
+}
+
 function MessageCard({
   message,
   zone,
@@ -57,6 +75,7 @@ function MessageCard({
           <Address label="Cc" list={message.cc} />
         </dl>
       </header>
+      <DeliveryBanner message={message} />
       <MessageBodyView body={message.body} />
       <AttachmentList attachments={message.attachments} onDownload={onDownload} />
     </section>

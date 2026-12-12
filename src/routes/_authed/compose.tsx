@@ -5,6 +5,7 @@ import {
   ComposeForm,
   SentPanel,
   useInitialDraft,
+  useSendHealth,
   useSendMail,
   useSendStatus,
   useUpload,
@@ -53,6 +54,7 @@ function ComposePage() {
   const initial = useInitialDraft(target)
   const send = useSendMail(target)
   const upload = useUpload()
+  const health = useSendHealth()
   const [sentId, setSentId] = useState<Id<'messages'> | null>(null)
 
   if (sentId !== null) return <Sent messageDocId={sentId} />
@@ -66,6 +68,7 @@ function ComposePage() {
       initial={initial.draft}
       cancel={<Link to="/">Cancel</Link>}
       onUpload={upload}
+      health={health}
       onSend={async (payload) => {
         const result = await send(payload)
         setSentId(result.messageDocId)
