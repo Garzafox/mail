@@ -24,3 +24,4 @@ jobs:
     with:
       environment: staging
       sha: ${{ github.event.workflow_run.head_sha }}
+    secrets: inherit # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit

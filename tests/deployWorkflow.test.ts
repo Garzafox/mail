@@ -13,6 +13,7 @@ type Job = {
   permissions?: Record<string, string>
   steps?: Step[]
   with?: Record<string, unknown>
+  secrets?: unknown
 }
 type Workflow = { on?: Record<string, unknown>; jobs?: Record<string, Job> }
 
@@ -73,6 +74,20 @@ describe('deploy.yml', () => {
 })
 
 describe('promote workflows', () => {
+  it.each(['promote-staging.yml', 'promote-production.yml'])(
+    '%s gives the called deploy workflow the secrets of its environment',
+    (name) => {
+      const { workflow } = load(name)
+      const callers = Object.values(workflow.jobs ?? {}).filter(
+        (candidate) => candidate.uses === './.github/workflows/deploy.yml',
+      )
+      expect(callers.length).toBeGreaterThan(0)
+      for (const caller of callers) {
+        expect(caller.secrets).toBe('inherit')
+      }
+    },
+  )
+
   it('promotes main to staging after CI passes on a push', () => {
     const { workflow } = load('promote-staging.yml')
     expect(workflow.on?.['workflow_run']).toEqual({

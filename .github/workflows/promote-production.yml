@@ -61,3 +61,4 @@ jobs:
       environment: production
       sha: ${{ needs.resolve.outputs.sha }}
       convex: ${{ inputs.convex }}
+    secrets: inherit # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit

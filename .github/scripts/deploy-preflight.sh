@@ -14,25 +14,25 @@ staging) secrets_file="secrets/staging.ci.enc.yaml" ;;
 	;;
 esac
 
-skip() {
-	echo "::notice title=Deploy skipped::$1 Nothing was built or deployed. See docs/runbooks/rollback.md, section Owner setup."
+fail() {
+	echo "::error title=Deploy preflight::$1 Nothing was built or deployed. See docs/runbooks/rollback.md, section Owner setup."
 	if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-		printf '### Deploy to %s skipped\n\n%s\n' "$DEPLOY_ENV" "$1" >>"$GITHUB_STEP_SUMMARY"
+		printf '### Deploy to %s failed\n\n%s\n' "$DEPLOY_ENV" "$1" >>"$GITHUB_STEP_SUMMARY"
 	fi
 	echo "ready=false" >>"$OUTPUT"
-	exit 0
+	exit 1
 }
 
 if [ -z "${SOPS_AGE_KEY:-}" ]; then
-	skip "The GitHub Environment $DEPLOY_ENV has no SOPS_AGE_KEY secret."
+	fail "The GitHub Environment $DEPLOY_ENV has no SOPS_AGE_KEY secret."
 fi
 
 if [ ! -f "$secrets_file" ]; then
-	skip "The file $secrets_file does not exist."
+	fail "The file $secrets_file does not exist."
 fi
 
 if [ -z "${VITE_CONVEX_URL:-}" ]; then
-	skip "The GitHub Environment $DEPLOY_ENV has no VITE_CONVEX_URL variable."
+	fail "The GitHub Environment $DEPLOY_ENV has no VITE_CONVEX_URL variable."
 fi
 
 if ! json="$(sops decrypt --output-type json "$secrets_file")"; then
@@ -50,7 +50,7 @@ done
 unset json value
 
 if [ -n "$missing" ]; then
-	skip "$secrets_file has no real value for:$missing."
+	fail "$secrets_file has no real value for:$missing."
 fi
 
 echo "ready=true" >>"$OUTPUT"
