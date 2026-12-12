@@ -189,7 +189,7 @@ describe('ComposeForm send health', () => {
   it('shows the daily quota', () => {
     setup({ health })
     expect(screen.getByRole('status')).toHaveTextContent('Sent 12 of 100 today')
-    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByText(/Sending is off/)).toBeNull()
   })
 
   it('shows that the limit is reached', () => {
@@ -199,6 +199,6 @@ describe('ComposeForm send health', () => {
 
   it('shows a notice when sending is off', () => {
     setup({ health: { ...health, sendOn: false } })
-    expect(screen.getByRole('alert')).toHaveTextContent('Sending is off')
+    expect(screen.getByText(/Sending is off/)).toBeVisible()
   })
 })

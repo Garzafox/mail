@@ -155,9 +155,7 @@ function SendHealthNotice({ health }: Readonly<{ health: SendHealth | undefined 
   return (
     <>
       {health.sendOn ? null : (
-        <p className={c('formError')} role="alert">
-          Sending is off. The app sends no mail.
-        </p>
+        <p className={c('formError')}>Sending is off. The app sends no mail.</p>
       )}
       <p className={c(full ? 'formError' : 'muted')} role="status">
         {quotaText(health)}
