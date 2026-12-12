@@ -103,8 +103,13 @@ test('the owner loads remote images for one message and the frame asks for them'
     .toBeGreaterThan(0)
 })
 
+async function openHydrated(page: Page, path: string): Promise<void> {
+  await page.goto(path)
+  await expect(page.locator('html[data-hydrated]')).toBeAttached()
+}
+
 test('the list works with the keyboard', async ({ page }) => {
-  await page.goto('/sample/mail/inbox')
+  await openHydrated(page, '/sample/mail/inbox')
   const options = page.getByRole('option')
   await expect(options).toHaveCount(5)
   await options.first().focus()
@@ -171,7 +176,7 @@ test('the Sign out button works with the keyboard and goes to the sign-in page',
     signOutRequests += 1
     await route.fulfill({ json: { success: true } })
   })
-  await page.goto('/sample/mail/inbox')
+  await openHydrated(page, '/sample/mail/inbox')
   const button = page.getByRole('button', { name: 'Sign out' })
   await button.focus()
   await expect(button).toBeFocused()

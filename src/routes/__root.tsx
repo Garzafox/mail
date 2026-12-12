@@ -1,5 +1,6 @@
 import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { HydrationMarker } from '../global/HydrationMarker.tsx'
 import { AppProviders } from '../global/AppProviders.tsx'
 import { getAuthToken } from '../global/session.ts'
 import { UpdateToast } from '../features/updateToast/index.ts'
@@ -45,6 +46,7 @@ function RootLayout() {
         <Outlet />
       </main>
       <UpdateToast />
+      <HydrationMarker />
     </AppProviders>
   )
 }
