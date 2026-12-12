@@ -97,6 +97,10 @@
   white-space: nowrap;
 }
 
+.status {
+  grid-column: 1 / -1;
+}
+
 .hidden {
   position: absolute;
   width: 1px;

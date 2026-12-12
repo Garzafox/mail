@@ -8,6 +8,7 @@ import {
   type ResendEmailId,
 } from '../lib/brand'
 import { MAIL_LIMITS } from '../lib/mailLimits'
+import { MESSAGE_TAG, deliveryStatusOfEvent } from './delivery'
 
 export const RECEIVED_EVENT = 'email.received'
 
@@ -32,6 +33,24 @@ const ReceivedDataSchema = z.object({
     return id ?? z.NEVER
   }),
 })
+
+const TagListSchema = z.array(z.object({ name: z.string(), value: z.string() }))
+const TagRecordSchema = z.record(z.string(), z.unknown())
+
+const DeliveryDataSchema = z.object({
+  email_id: ReceivedDataSchema.shape.email_id,
+  tags: z.unknown().optional(),
+})
+
+function messageTagOf(tags: unknown): string | undefined {
+  const list = TagListSchema.safeParse(tags)
+  const value = list.success
+    ? list.data.find((tag) => tag.name === MESSAGE_TAG)?.value
+    : TagRecordSchema.safeParse(tags).data?.[MESSAGE_TAG]
+  return typeof value === 'string' && value.length <= MAIL_LIMITS.messageTagChars
+    ? value
+    : undefined
+}
 
 const nullableText = z.string().nullish()
 const addressList = z.array(z.string()).nullish()
@@ -68,14 +87,29 @@ const AttachmentListSchema = z.object({ data: z.array(DownloadSchema) })
 const ReceivedListSchema = z.object({ data: z.array(z.object({ id: z.string() })) })
 
 export type WebhookEvent =
-  { kind: 'received'; type: string; emailId: ResendEmailId } | { kind: 'other'; type: string }
+  | { kind: 'received'; type: string; emailId: ResendEmailId }
+  | { kind: 'delivery'; type: string; emailId: ResendEmailId; messageTag?: string }
+  | { kind: 'other'; type: string }
 
 export type ReceivedEmail = z.infer<typeof ReceivedEmailSchema>
 export type AttachmentDownload = z.infer<typeof DownloadSchema>
 
+function deliveryEvent(event: z.infer<typeof EventSchema>): WebhookEvent | null {
+  const data = DeliveryDataSchema.safeParse(event.data)
+  if (!data.success) return null
+  const messageTag = messageTagOf(data.data.tags)
+  return {
+    kind: 'delivery',
+    type: event.type,
+    emailId: data.data.email_id,
+    ...(messageTag === undefined ? {} : { messageTag }),
+  }
+}
+
 export function parseWebhookEvent(json: unknown): WebhookEvent | null {
   const event = EventSchema.safeParse(json)
   if (!event.success) return null
+  if (deliveryStatusOfEvent(event.data.type) !== null) return deliveryEvent(event.data)
   if (event.data.type !== RECEIVED_EVENT) return { kind: 'other', type: event.data.type }
   const data = ReceivedDataSchema.safeParse(event.data.data)
   if (!data.success) return null

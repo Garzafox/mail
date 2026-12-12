@@ -113,6 +113,19 @@ async function acceptEvent(
     event.add({ reason: claim.reason })
     return claim.reason === 'duplicate' ? 200 : 429
   }
+  if (parsed.kind === 'delivery') {
+    const applied = await ctx.runMutation(internal.delivery.applyDeliveryEvent, {
+      eventType: parsed.type,
+      resendEmailId: parsed.emailId,
+      ...(parsed.messageTag === undefined ? {} : { messageTag: parsed.messageTag }),
+    })
+    event.add({ delivery_matched: applied.matched, delivery_changed: applied.changed })
+    await ctx.runMutation(internal.ingest.finishWebhookEvent, {
+      id: claim.id,
+      ...(applied.matched ? {} : { errorCode: 'NO_MESSAGE' }),
+    })
+    return 200
+  }
   await ctx.scheduler.runAfter(0, internal.inbound.processReceivedEmail, {
     emailId: parsed.emailId,
     logId: claim.id,

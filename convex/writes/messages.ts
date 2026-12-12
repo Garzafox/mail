@@ -77,3 +77,17 @@ export async function expiredTrash(
     .withIndex('by_folder_trashed', (q) => q.eq('folder', 'trash').lte('trashedAt', cutoff))
     .take(limit)
 }
+
+export type DeliveryPatch = Partial<
+  Pick<Doc<'messages'>, 'deliveryStatus' | 'deliveryError' | 'resendEmailId' | 'messageId'>
+>
+
+export async function patchDelivery(
+  ctx: MutationCtx,
+  id: Id<'messages'>,
+  patch: DeliveryPatch,
+): Promise<void> {
+  if (patch.deliveryError !== undefined && !within(patch.deliveryError, MAIL_LIMITS.errorCodeChars))
+    fail('ERROR_CODE_TOO_LONG')
+  await ctx.db.patch(id, patch)
+}

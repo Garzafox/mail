@@ -78,6 +78,12 @@ describe('convex env', () => {
     expect(() => parseConvexEnv({ ALLOWED_EMAIL: 'not-an-address' })).not.toThrow(/not-an-address/)
   })
 
+  it('reads the sender address as a lower-case email and refuses a bad one', () => {
+    expect(parseConvexEnv({ MAIL_FROM: ' Mail@Example.TEST ' }).mailFrom).toBe('mail@example.test')
+    expect(parseConvexEnv({}).mailFrom).toBeUndefined()
+    expect(() => parseConvexEnv({ MAIL_FROM: 'nope' })).toThrow(/MAIL_FROM/)
+  })
+
   it('reads each secret by name and freezes them', () => {
     const env = parseConvexEnv({
       GOOGLE_CLIENT_ID: 'example-client-id',
@@ -124,6 +130,7 @@ describe('convex env on the Convex V8 runtime', () => {
       appEnv: 'staging',
       siteUrl: 'https://mail.gggfox.com',
       allowedEmail: 'owner@example.test',
+      mailFrom: undefined,
       secrets: { BETTER_AUTH_SECRET: 'example-auth-secret' },
       flags: { FLAG_KILL_HELLO_READ_FROM_DB: '1' },
     })

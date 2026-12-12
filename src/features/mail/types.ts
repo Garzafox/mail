@@ -1,3 +1,5 @@
+import type { DeliveryStatus } from '../../global/DeliveryBadge.tsx'
+
 export const FOLDERS = ['inbox', 'sent', 'archive', 'trash'] as const
 
 export type Folder = (typeof FOLDERS)[number]
@@ -25,6 +27,7 @@ export type MessageSummary = Readonly<{
   sortAt: number
   isRead: boolean
   attachmentCount: number
+  deliveryStatus?: DeliveryStatus
 }>
 
 export type ListState =

@@ -1,6 +1,11 @@
+import type { DeliveryStatus } from '../../global/DeliveryBadge.tsx'
 import type { MessageView } from './types.ts'
 
-export type SampleRow = Readonly<{ threadId: string; message: MessageView }>
+export type SampleRow = Readonly<{
+  threadId: string
+  message: MessageView
+  deliveryStatus?: DeliveryStatus
+}>
 
 const NONE = { text: undefined, html: undefined, textUrl: null, htmlUrl: null } as const
 const OWNER = 'owner@example.test'
@@ -131,6 +136,7 @@ export const SAMPLE_ROWS: readonly SampleRow[] = [
       sortAt: BASE - 3 * DAY + 3 * 60 * 60 * 1000,
       body: { ...NONE, text: 'Thanks for the notes. I will review the design tomorrow.' },
     }),
+    deliveryStatus: 'delivered',
   },
   {
     threadId: 't6@example.test',

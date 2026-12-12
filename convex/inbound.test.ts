@@ -24,6 +24,7 @@ import {
   signedInit,
   type Route,
 } from './inboundFixtures'
+import { OWNER, SENDER, inbound } from './mailFixtures'
 import { resendEmailIdOf, svixIdOf } from './lib/brand'
 import { PUBLIC_HTTP_ROUTES } from './lib/publicAllowlist'
 import { MAIL_LIMITS } from './lib/mailLimits'
@@ -209,9 +210,62 @@ describe('webhook payloads', () => {
 
   it('accepts and ignores another event type', async () => {
     const { t, rows } = setup()
-    const response = await post(t, signedInit(receivedEvent(EMAIL_ID, 'email.delivered')))
+    const response = await post(t, signedInit(receivedEvent(EMAIL_ID, 'email.opened')))
     expect(response.status).toBe(200)
     expect((await rows()).log).toHaveLength(0)
+  })
+})
+
+describe('delivery events', () => {
+  async function outgoing(t: ReturnType<typeof convexTest>) {
+    const stored = await t.mutation(internal.ingest.storeMessage, {
+      ...inbound('out'),
+      direction: 'outbound',
+      from: OWNER,
+      to: [SENDER],
+      resendEmailId: requireSome(resendEmailIdOf(EMAIL_ID)),
+    })
+    await t.run((ctx) => ctx.db.patch(stored.messageDocId, { deliveryStatus: 'sent' }))
+    return stored.messageDocId
+  }
+
+  function deliveryEvent(type: string, tags?: unknown, emailId = EMAIL_ID): string {
+    return JSON.stringify({
+      type,
+      data: { email_id: emailId, ...(tags === undefined ? {} : { tags }) },
+    })
+  }
+
+  it('moves the status of the sent message forward and logs the event once', async () => {
+    const { t, rows } = setup()
+    const id = await outgoing(t)
+    const init = await signedInit(deliveryEvent('email.delivered'), { id: 'msg_d1' })
+    expect((await post(t, init)).status).toBe(200)
+    expect((await post(t, init)).status).toBe(200)
+    expect((await post(t, signedInit(deliveryEvent('email.sent'), { id: 'msg_d2' }))).status).toBe(
+      200,
+    )
+    const { log, messages } = await rows()
+    expect(messages.find((row) => row._id === id)?.deliveryStatus).toBe('delivered')
+    expect(log.map((row) => row.status)).toEqual(['processed', 'processed'])
+    expect(logs.join('\n')).not.toMatch(/@/)
+  })
+
+  it('finds the message by its tag when the event has another email id', async () => {
+    const { t, rows } = setup()
+    const id = await outgoing(t)
+    const body = deliveryEvent('email.bounced', { message: id }, 'em_other')
+    expect((await post(t, signedInit(body))).status).toBe(200)
+    expect((await rows()).messages.find((row) => row._id === id)?.deliveryStatus).toBe('bounced')
+  })
+
+  it('logs an event for an unknown message as failed and changes nothing', async () => {
+    const { t, rows } = setup()
+    const body = deliveryEvent('email.delivered', undefined, 'em_unknown')
+    expect((await post(t, signedInit(body))).status).toBe(200)
+    const { log, messages } = await rows()
+    expect(messages).toHaveLength(0)
+    expect(log).toMatchObject([{ status: 'failed', errorCode: 'NO_MESSAGE' }])
   })
 })
 

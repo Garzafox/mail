@@ -47,4 +47,15 @@ describe('flags', () => {
       resolveFlag('mail.ingest', { FLAG_SET_MAIL_INGEST: 'true', FLAG_KILL_MAIL_INGEST: '1' }),
     ).toEqual({ value: false, source: 'kill_switch' })
   })
+
+  it('keeps mail sending off until the owner turns it on, and lets the kill switch stop it', () => {
+    expect(resolveFlag('mail.send', {})).toEqual({ value: false, source: 'default' })
+    expect(resolveFlag('mail.send', { FLAG_SET_MAIL_SEND: 'true' })).toEqual({
+      value: true,
+      source: 'override',
+    })
+    expect(
+      resolveFlag('mail.send', { FLAG_SET_MAIL_SEND: 'true', FLAG_KILL_MAIL_SEND: '1' }),
+    ).toEqual({ value: false, source: 'kill_switch' })
+  })
 })

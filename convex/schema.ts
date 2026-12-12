@@ -69,12 +69,15 @@ export default defineSchema({
     attachmentCount: v.number(),
     resendEmailId: v.optional(vResendEmailId),
     deliveryStatus: v.optional(vDeliveryStatus),
+    deliveryError: v.optional(v.string()),
+    sendKey: v.optional(v.string()),
   })
     .index('by_message_id', ['messageId'])
     .index('by_thread_sort', ['threadId', 'sortAt'])
     .index('by_folder_sort', ['folder', 'sortAt'])
     .index('by_folder_trashed', ['folder', 'trashedAt'])
-    .index('by_resend_email_id', ['resendEmailId']),
+    .index('by_resend_email_id', ['resendEmailId'])
+    .index('by_send_key', ['sendKey']),
 
   attachments: defineTable({
     messageDocId: v.id('messages'),
@@ -101,6 +104,11 @@ export default defineSchema({
     .index('by_svix_id', ['svixId'])
     .index('by_received', ['receivedAt']),
   authRateLimits: defineTable({
+    bucket: v.string(),
+    count: v.number(),
+    windowStart: v.number(),
+  }).index('by_bucket', ['bucket']),
+  sendLimits: defineTable({
     bucket: v.string(),
     count: v.number(),
     windowStart: v.number(),

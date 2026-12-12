@@ -9,6 +9,7 @@
   --color-border: #71717a;
   --color-selected: #dbe6fb;
   --color-on-selected: #0a2a66;
+  --color-danger: #b3261e;
   --color-overlay: rgb(24 24 27 / 0.55);
   --font-size-sm: 0.875rem;
   --font-size-base: 1rem;
@@ -35,6 +36,7 @@
     --color-border: #8b8b94;
     --color-selected: #26334d;
     --color-on-selected: #dbe6fb;
+    --color-danger: #f2b8b5;
     --color-overlay: rgb(0 0 0 / 0.65);
   }
 }

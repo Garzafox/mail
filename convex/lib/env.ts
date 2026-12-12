@@ -11,7 +11,12 @@ export const CONVEX_SECRET_NAMES = [
   'RESEND_WEBHOOK_SECRET',
 ] as const
 
-export const CONVEX_ENV_NAMES = ['APP_ENV', 'SITE_URL', ...CONVEX_SECRET_NAMES] as const
+export const CONVEX_ENV_NAMES = [
+  'APP_ENV',
+  'SITE_URL',
+  'MAIL_FROM',
+  ...CONVEX_SECRET_NAMES,
+] as const
 
 export const PRODUCTION_ORIGIN = 'https://mail.gggfox.com'
 
@@ -23,21 +28,24 @@ const FLAG_KEY = /^FLAG_(KILL|SET)_[A-Z0-9_]+$/
 
 const secret = z.string().min(1).optional()
 
+const optionalEmail = z
+  .string()
+  .optional()
+  .transform((value, ctx): Email | undefined => {
+    if (value === undefined) return undefined
+    const email = emailOf(value)
+    if (email === null) ctx.addIssue({ code: 'custom', message: 'must be an email' })
+    return email ?? undefined
+  })
+
 const schema = z.object({
   APP_ENV: z.enum(APP_ENVS).optional(),
   SITE_URL: z
     .url({ protocol: /^https?$/ })
     .optional()
     .transform((value) => (value === undefined ? PRODUCTION_ORIGIN : new URL(value).origin)),
-  ALLOWED_EMAIL: z
-    .string()
-    .optional()
-    .transform((value, ctx): Email | undefined => {
-      if (value === undefined) return undefined
-      const email = emailOf(value)
-      if (email === null) ctx.addIssue({ code: 'custom', message: 'must be an email' })
-      return email ?? undefined
-    }),
+  ALLOWED_EMAIL: optionalEmail,
+  MAIL_FROM: optionalEmail,
   GOOGLE_CLIENT_ID: secret,
   GOOGLE_CLIENT_SECRET: secret,
   BETTER_AUTH_SECRET: secret,
@@ -53,6 +61,7 @@ export type ConvexEnv = Readonly<{
   appEnv: (typeof APP_ENVS)[number] | undefined
   siteUrl: string
   allowedEmail: Email | undefined
+  mailFrom: Email | undefined
   secrets: Readonly<Partial<Record<SecretName, string>>>
   flags: Readonly<Record<string, string | undefined>>
 }>
@@ -79,7 +88,7 @@ export function parseConvexEnv(source: Source): ConvexEnv {
   for (const [key, value] of present) {
     if (FLAG_KEY.test(key)) flags[key] = value
   }
-  const { APP_ENV, SITE_URL, ALLOWED_EMAIL, ...secrets } = parsed.data
+  const { APP_ENV, SITE_URL, ALLOWED_EMAIL, MAIL_FROM, ...secrets } = parsed.data
   const setSecrets: Partial<Record<SecretName, string>> = Object.fromEntries(
     Object.entries(secrets).filter(([, value]) => value !== undefined),
   )
@@ -87,6 +96,7 @@ export function parseConvexEnv(source: Source): ConvexEnv {
     appEnv: APP_ENV,
     siteUrl: SITE_URL,
     allowedEmail: ALLOWED_EMAIL,
+    mailFrom: MAIL_FROM,
     secrets: Object.freeze(setSecrets),
     flags: Object.freeze(flags),
   })
