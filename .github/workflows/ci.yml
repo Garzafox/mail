@@ -215,6 +215,7 @@ jobs:
         if: failure()
         with:
           name: e2e-flow
+          include-hidden-files: true
           path: |
             playwright-report/
             test-results/
