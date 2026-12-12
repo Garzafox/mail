@@ -35,12 +35,11 @@ The alias `ci_staging` is the `SOPS_AGE_KEY` secret of the GitHub Environment `s
 
 ## Files
 
-| File                       | Used by                                   | Recipients                    |
-| -------------------------- | ----------------------------------------- | ----------------------------- |
-| `secrets/prod.enc.yaml`    | Convex production environment (runtime)   | `owner`, `offline`, `ci_prod` |
-| `secrets/prod.ci.enc.yaml` | Deploy job in CI. Never the web container | `owner`, `offline`, `ci_prod` |
-
-The staging file `secrets/staging.ci.enc.yaml` does not exist yet. The owner adds it with the alias `ci_staging`. See "Owner setup" in `docs/runbooks/rollback.md`.
+| File                          | Used by                                   | Recipients                       |
+| ----------------------------- | ----------------------------------------- | -------------------------------- |
+| `secrets/prod.enc.yaml`       | Convex production environment (runtime)   | `owner`, `offline`, `ci_prod`    |
+| `secrets/prod.ci.enc.yaml`    | Deploy job in CI. Never the web container | `owner`, `offline`, `ci_prod`    |
+| `secrets/staging.ci.enc.yaml` | Staging deploy job in CI                  | `owner`, `offline`, `ci_staging` |
 
 The web container gets no secret. Its only variables are `APP_ENV` and `SOURCE_COMMIT`. ADR 0032 records this.
 

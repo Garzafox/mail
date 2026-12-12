@@ -90,7 +90,7 @@ The deploy jobs skip, green, until these steps are done. The run shows a "Deploy
 3. In the Convex project `gggfox-mail`, make a second deployment of the production type for staging. Do not make a second project. Make a deploy key for that deployment. Copy the runtime secrets of staging to it.
 4. Make a CI age key for staging: `age-keygen -o ci-staging.txt`. Put the full content of the file in the secret `SOPS_AGE_KEY` of the GitHub Environment `staging`. Delete the file.
 5. Limit the environment `staging` to the branch `main`. Add the variable `VITE_CONVEX_URL` with the URL of the staging Convex deployment. GitHub makes the environment at the first run if it does not exist.
-6. Open a pull request with the label `owner-merge`. It adds the alias `ci_staging` to `.sops.yaml`, a rule for `secrets/staging.ci.enc.yaml`, and the file with `CONVEX_DEPLOY_KEY`, `DOKPLOY_API_KEY` (the same key as production) and `DOKPLOY_APP_ID` (the staging app). Add the file to `TABLE` and `KEY_NAMES` in `tests/sopsRecipients.test.ts`.
+6. The pull request with the label `owner-merge` adds the alias `ci_staging` to `.sops.yaml`, a rule for `secrets/staging.ci.enc.yaml`, and the file with `CONVEX_DEPLOY_KEY`, `DOKPLOY_API_KEY` (the same key as production) and `DOKPLOY_APP_ID` (the staging app). The owner merges it.
 7. After the merge, the next push to `main` deploys to staging.
 
 ## Limits
