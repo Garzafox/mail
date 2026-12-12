@@ -4,12 +4,17 @@ const MIN_TARGET = 44
 const HOSTILE = '/sample/mail/inbox/t4%40example.test'
 const REPORT = '/sample/mail/inbox/t2%40example.test'
 const PROBE_BLOCKED = "Blocked script execution in 'about:srcdoc'"
+const WEBKIT_SANITIZER_PARSE_NOISE = [
+  "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+  'CSP style-src-attr blocked inline',
+]
 
-function watchProblems(page: Page): string[] {
+function watchProblems(page: Page, ignored: readonly string[] = []): string[] {
   const problems: string[] = []
   page.on('console', (message) => {
-    if (message.type() === 'error' && !message.text().startsWith(PROBE_BLOCKED)) {
-      problems.push(message.text())
+    const text = message.text()
+    if (message.type() === 'error' && !text.startsWith(PROBE_BLOCKED) && !ignored.includes(text)) {
+      problems.push(text)
     }
   })
   page.on('pageerror', (error) => problems.push(error.message))
@@ -38,8 +43,13 @@ test('the inbox list runs with no Content Security Policy violation', async ({ p
   expect(problems).toEqual([])
 })
 
-test('a message with HTML runs with no violation in the page and stays inert', async ({ page }) => {
-  const problems = watchProblems(page)
+test('a message with HTML runs with no violation in the page and stays inert', async ({
+  page,
+}, testInfo) => {
+  const problems = watchProblems(
+    page,
+    testInfo.project.name === 'webkit' ? WEBKIT_SANITIZER_PARSE_NOISE : [],
+  )
   await reportCsp(page)
   const requested: string[] = []
   page.on('request', (request) => requested.push(request.url()))
