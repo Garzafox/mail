@@ -98,6 +98,13 @@ describe('the conversation route', () => {
     expect(cards[1]).toHaveTextContent('owner@example.test')
   })
 
+  it('has no Reply link in the sample tree', async () => {
+    open('/sample/mail/inbox/t1%40example.test')
+    await screen.findByRole('heading', { level: 2, name: 'Lunch on Friday' })
+    expect(screen.queryByRole('link', { name: 'Reply' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Reply all' })).toBeNull()
+  })
+
   it('shows a clear text for a conversation that does not exist', async () => {
     open('/sample/mail/inbox/nope%40example.test')
     expect(await screen.findByRole('alert')).toHaveTextContent('does not exist')

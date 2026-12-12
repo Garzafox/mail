@@ -48,6 +48,7 @@ function useThread(threadId: string): ThreadState {
   const messages: MessageView[] = view.messages.map(
     ({ message, attachments, bodyTextInFile, bodyHtmlInFile }) => ({
       key: message._id,
+      replyId: message._id,
       direction: message.direction,
       folder: message.folder,
       from: message.from,

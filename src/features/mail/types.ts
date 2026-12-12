@@ -1,3 +1,4 @@
+import type { Id } from '../../../convex/_generated/dataModel'
 import type { DeliveryStatus } from '../../global/DeliveryBadge.tsx'
 
 export const FOLDERS = ['inbox', 'sent', 'archive', 'trash'] as const
@@ -58,6 +59,7 @@ export type MessageBody = Readonly<{
 
 export type MessageView = Readonly<{
   key: string
+  replyId?: Id<'messages'>
   direction: 'inbound' | 'outbound'
   folder: Folder
   from: string

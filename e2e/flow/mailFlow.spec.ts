@@ -23,6 +23,14 @@ test('the owner signs in, reads a seeded thread, cannot send while sending is of
     page.getByRole('region', { name: /Message from sender@example\.test/ }).getByText(SEED_BODY),
   ).toBeVisible()
 
+  await page.getByRole('link', { name: 'Reply', exact: true }).click()
+  await expect(page).toHaveURL(/\/compose\?reply=[^&]+&mode=reply$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Reply' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Subject' })).toHaveValue(`Re: ${SEED_SUBJECT}`)
+  await expect(page.getByText('sender@example.test')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('link', { name: 'Reply all' })).toBeVisible()
+
   await page.getByRole('link', { name: 'New message' }).click()
   await expect(page).toHaveURL(/\/compose$/)
   await expect(page.getByRole('heading', { level: 1, name: 'New message' })).toBeVisible()
