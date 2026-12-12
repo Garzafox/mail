@@ -68,7 +68,7 @@ Set the variable in the Convex environment of the deployment, for example `npx c
 
 ## Owner setup
 
-The deploy jobs skip, green, until these steps are done. The run shows a "Deploy skipped" notice with the reason. Do the production steps first.
+The deploy jobs fail, red, until these steps are done. The run shows an error with the reason. Do the production steps first.
 
 ### Production
 

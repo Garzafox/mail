@@ -213,33 +213,36 @@ describe('deploy-preflight.sh', () => {
     expect(result.out).not.toContain('test-key')
   })
 
-  it('skips green when the environment has no SOPS_AGE_KEY', async () => {
+  it('fails red when the environment has no SOPS_AGE_KEY', async () => {
     const result = await preflight(repoWith('prod.ci.enc.yaml'), fakeSops(REAL), {
       SOPS_AGE_KEY: '',
     })
-    expect(result.code).toBe(0)
+    expect(result.code).toBe(1)
     expect(result.output).toBe('ready=false\n')
+    expect(result.out).toContain('::error')
     expect(result.out).toContain('no SOPS_AGE_KEY secret')
   })
 
-  it('skips green when the staging secrets file does not exist yet', async () => {
+  it('fails red when the staging secrets file does not exist', async () => {
     const result = await preflight(repoWith(undefined), fakeSops(REAL), { DEPLOY_ENV: 'staging' })
-    expect(result.code).toBe(0)
+    expect(result.code).toBe(1)
     expect(result.output).toBe('ready=false\n')
     expect(result.out).toContain('secrets/staging.ci.enc.yaml does not exist')
   })
 
-  it('skips green when the environment has no VITE_CONVEX_URL', async () => {
+  it('fails red when the environment has no VITE_CONVEX_URL', async () => {
     const result = await preflight(repoWith('prod.ci.enc.yaml'), fakeSops(REAL), {
       VITE_CONVEX_URL: '',
     })
+    expect(result.code).toBe(1)
     expect(result.output).toBe('ready=false\n')
+    expect(result.out).toContain('::error')
   })
 
-  it('skips green and names each placeholder value, never a value', async () => {
+  it('fails red and names each placeholder value, never a value', async () => {
     const sops = fakeSops({ ...REAL, DOKPLOY_API_KEY: 'PLACEHOLDER', DOKPLOY_APP_ID: '' })
     const result = await preflight(repoWith('prod.ci.enc.yaml'), sops)
-    expect(result.code).toBe(0)
+    expect(result.code).toBe(1)
     expect(result.output).toBe('ready=false\n')
     expect(result.out).toContain('no real value for: DOKPLOY_API_KEY DOKPLOY_APP_ID')
     expect(result.out).not.toContain('prod:test-key')

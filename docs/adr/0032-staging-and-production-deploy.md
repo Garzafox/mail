@@ -34,16 +34,21 @@ On 2026-12-11 the owner chose two hosts: `mail.gggfox.com` for production and `s
 4. The runtime secrets (`secrets/prod.enc.yaml`: `ALLOWED_EMAIL`, Google, Better Auth and Resend) are used by Convex functions, not by the web container. The owner copies them into the Convex environment with a pipe from `sops` to `convex env set`. `docs/secrets.md` lists the command. Thus no server age key is necessary now.
 5. If the web container later needs a secret, add a server age key as a new SOPS recipient, give it to Dokploy as one secret, and record that in a new ADR.
 
-### Skip before the owner steps
+### Fail before the owner steps
 
-The preflight script `.github/scripts/deploy-preflight.sh` stops the job green, with a notice, when one of these is true:
+The preflight script `.github/scripts/deploy-preflight.sh` fails the job red, with an `::error::` annotation, when one of these is true:
 
 1. The environment has no `SOPS_AGE_KEY`.
 2. The secrets file of the environment does not exist.
 3. The environment has no `VITE_CONVEX_URL` variable.
 4. A value in the file is empty or `PLACEHOLDER`.
+5. The key cannot decrypt the file.
 
-A key that cannot decrypt the file fails the job red. That is a real fault.
+The job never skips green. A green run that deployed nothing hid a missing secret on 2026-12-12.
+
+### Secrets reach the called workflow
+
+The environment is set in the job of `deploy.yml`, not in the caller job. The caller has no access to the environment secrets. A call without `secrets: inherit` gives the called workflow no `SOPS_AGE_KEY`. Each promote workflow therefore sets `secrets: inherit` on its call. An explicit `secrets:` map would read the secret in the caller job, where it does not exist. `tests/deployWorkflow.test.ts` checks the setting.
 
 ### Health gate and rollback
 
@@ -60,5 +65,5 @@ A key that cannot decrypt the file fails the job red. That is a real fault.
 
 1. Easier: each merge reaches staging with no manual step. A bad image goes back to the last good image without a person.
 2. Harder: the owner sets up two environments. Production and staging build two images of one commit.
-3. Checks: `tests/deployRelease.test.ts` tests the preflight skip, the health gate failure and the rollback. `tests/deployWorkflow.test.ts` tests the triggers, the environment, the permissions and the secret names. `tests/workflows.test.ts` checks the SHA pins and the timeouts.
+3. Checks: `tests/deployRelease.test.ts` tests the preflight failures, the health gate failure and the rollback. `tests/deployWorkflow.test.ts` tests the triggers, the environment, the permissions and the secret names. `tests/workflows.test.ts` checks the SHA pins and the timeouts.
 4. Not done yet: the staging and production config checks of `STANDARDS.md` section 9. They need a config check function in Convex.
