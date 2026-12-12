@@ -130,6 +130,8 @@ The value never shows on the screen, in the shell history or in the process list
 
 ## Copy the runtime secrets to Convex
 
+The wizard `scripts/owner-setup-mail-production.sh` does this for production. See `docs/runbooks/production-release.md`.
+
 The Convex functions read the values of `secrets/prod.enc.yaml` from the Convex environment. The owner copies each value. The value goes through a pipe and never shows.
 
 1. Run this command once for each name of `secrets/prod.enc.yaml`. Change the name in both places:
