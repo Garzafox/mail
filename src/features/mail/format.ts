@@ -25,12 +25,21 @@ export function formatWhen(ms: number, now: number, zone: string): string {
   return new Intl.DateTimeFormat('en', options).format(ms)
 }
 
+const NARROW_SPACES = /[\u202f\u00a0]/g
+
 export function formatFullDate(ms: number, zone: string): string {
-  return new Intl.DateTimeFormat('en', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+  const day = new Intl.DateTimeFormat('en', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
     timeZone: zone,
   }).format(ms)
+  const time = new Intl.DateTimeFormat('en', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: zone,
+  }).format(ms)
+  return `${day}, ${time}`.replace(NARROW_SPACES, ' ')
 }
 
 export function formatBytes(size: number): string {

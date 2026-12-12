@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatBytes, formatFullDate, formatWhen, senderLabel } from './format.ts'
 
 const NOW = 1796990400000
@@ -17,9 +17,40 @@ describe('formatWhen', () => {
   })
 })
 
+const RealFormat = Intl.DateTimeFormat
+
+function useWebKitGlue(): void {
+  class WebKitFormat extends RealFormat {
+    private readonly joinsWithAt: boolean
+    private readonly real: Intl.DateTimeFormat
+
+    constructor(locales?: string | string[], options?: Intl.DateTimeFormatOptions) {
+      super(locales, options)
+      this.real = new RealFormat(locales, options)
+      this.joinsWithAt =
+        options?.timeStyle !== undefined ||
+        (options?.hour !== undefined && options.year !== undefined)
+    }
+
+    override format = (value?: number): string => {
+      const text = this.real.format(value)
+      const spaced = text.replace(' PM', '\u202fPM')
+      return this.joinsWithAt ? spaced.replace(/, (?=\d+:\d\d)/, ' at ') : spaced
+    }
+  }
+  vi.stubGlobal('Intl', { ...Intl, DateTimeFormat: WebKitFormat })
+}
+
 describe('formatFullDate and formatBytes', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
   it('formats a full date', () => {
-    expect(formatFullDate(NOW, 'UTC')).toMatch(/Dec 11, 2026/)
+    expect(formatFullDate(NOW, 'UTC')).toBe('Dec 11, 2026, 12:00 PM')
+  })
+  it('gives the same text when the engine joins the date and the time with "at"', () => {
+    useWebKitGlue()
+    expect(formatFullDate(NOW, 'UTC')).toBe('Dec 11, 2026, 12:00 PM')
   })
   it('formats sizes', () => {
     expect(formatBytes(12)).toBe('12 B')
