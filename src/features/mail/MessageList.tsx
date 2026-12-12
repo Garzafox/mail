@@ -1,5 +1,6 @@
 import { Button } from 'react-aria-components/Button'
 import { ListBox, ListBoxItem } from 'react-aria-components/ListBox'
+import type { Selection } from 'react-aria-components/ListBox'
 import { cssClass } from '../../global/cssClass.ts'
 import { DeliveryBadge, STATUS_TEXT } from '../../global/DeliveryBadge.tsx'
 import { formatWhen, senderLabel } from './format.ts'
@@ -21,6 +22,11 @@ function statusText(item: MessageSummary): string {
     : ''
 }
 
+type SelectionState = Readonly<{
+  keys: ReadonlySet<string>
+  onChange: (keys: ReadonlySet<string>) => void
+}>
+
 type Props = Readonly<{
   folder: Folder
   state: ListState
@@ -28,9 +34,45 @@ type Props = Readonly<{
   onOpen: (item: MessageSummary) => void
   now: number
   zone: string
+  unreadOnly?: boolean
+  selection?: SelectionState | undefined
 }>
 
-export function MessageList({ folder, state, currentThreadId, onOpen, now, zone }: Props) {
+function keysOf(selection: Selection, items: readonly MessageSummary[]): ReadonlySet<string> {
+  return selection === 'all'
+    ? new Set(items.map((item) => item.key))
+    : new Set([...selection].map(String))
+}
+
+function selectionProps(
+  selection: SelectionState | undefined,
+  items: readonly MessageSummary[],
+  open: (key: string | number) => void,
+) {
+  if (selection === undefined) return { selectionMode: 'none', onAction: open } as const
+  return {
+    selectionMode: 'multiple',
+    selectedKeys: selection.keys,
+    onSelectionChange: (next: Selection) => {
+      selection.onChange(keysOf(next, items))
+    },
+  } as const
+}
+
+function emptyText(folder: Folder, unreadOnly: boolean): string {
+  return unreadOnly ? 'No unread mail in this folder.' : EMPTY_TEXT[folder]
+}
+
+export function MessageList({
+  folder,
+  state,
+  currentThreadId,
+  onOpen,
+  now,
+  zone,
+  unreadOnly = false,
+  selection,
+}: Props) {
   if (state.status === 'loading') {
     return (
       <p role="status" className={c('note')}>
@@ -38,7 +80,10 @@ export function MessageList({ folder, state, currentThreadId, onOpen, now, zone 
       </p>
     )
   }
-  if (state.items.length === 0) return <p className={c('note')}>{EMPTY_TEXT[folder]}</p>
+  if (state.items.length === 0) {
+    return <p className={c('note')}>{emptyText(folder, unreadOnly)}</p>
+  }
+  const items = state.items
   const open = (key: string | number) => {
     const item = state.items.find((candidate) => candidate.key === key)
     if (item) onOpen(item)
@@ -48,9 +93,8 @@ export function MessageList({ folder, state, currentThreadId, onOpen, now, zone 
       <ListBox
         className={c('list')}
         aria-label={`${FOLDER_LABELS[folder]} messages`}
-        selectionMode="none"
+        {...selectionProps(selection, items, open)}
         items={state.items}
-        onAction={open}
       >
         {(item) => (
           <ListBoxItem

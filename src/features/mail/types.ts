@@ -83,8 +83,14 @@ export type ThreadState =
       messages: readonly MessageView[]
     }>
 
+export type BulkAction = 'archive' | 'trash' | 'unread'
+
+export type UnreadCount = Readonly<{ count: number; capped: boolean }>
+
 export type MailActions = Readonly<{
   markThreadRead: (threadId: string) => Promise<void>
+  markThreadUnread: (threadId: string) => Promise<void>
+  bulk: (action: BulkAction, threadIds: readonly string[], from: Folder) => Promise<void>
   archive: (threadId: string, from: Folder) => Promise<void>
   trash: (threadId: string, from: Folder) => Promise<void>
   restore: (threadId: string, from: Folder) => Promise<void>
@@ -93,7 +99,8 @@ export type MailActions = Readonly<{
 
 export type MailSource = Readonly<{
   isSample: boolean
-  useList: (folder: Folder) => ListState
+  useList: (folder: Folder, unreadOnly: boolean) => ListState
+  useUnreadCount: () => UnreadCount
   useThread: (threadId: string) => ThreadState
   useActions: () => MailActions
 }>

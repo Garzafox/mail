@@ -3,12 +3,14 @@ import { nextPlacement, type FolderAction } from '../../../convex/rules/folders'
 import { saveBlob } from './download.ts'
 import { SAMPLE_ROWS, type SampleRow } from './sampleData.ts'
 import type {
+  BulkAction,
   Folder,
   ListState,
   MailActions,
   MailSource,
   MessageSummary,
   ThreadState,
+  UnreadCount,
 } from './types.ts'
 
 const NOW = 1796990400000
@@ -60,9 +62,9 @@ function summaryOf(row: SampleRow): MessageSummary {
   }
 }
 
-function listOf(all: readonly SampleRow[], folder: Folder): ListState {
+function listOf(all: readonly SampleRow[], folder: Folder, unreadOnly: boolean): ListState {
   const items = all
-    .filter((row) => row.message.folder === folder)
+    .filter((row) => row.message.folder === folder && !(unreadOnly && row.message.isRead))
     .map(summaryOf)
     .sort((a, b) => b.sortAt - a.sortAt)
   return {
@@ -89,9 +91,20 @@ function threadOf(all: readonly SampleRow[], threadId: string): ThreadState {
   }
 }
 
-function useList(folder: Folder): ListState {
+function useList(folder: Folder, unreadOnly: boolean): ListState {
   const all = useSyncExternalStore(subscribe, snapshot, snapshot)
-  return useMemo(() => listOf(all, folder), [all, folder])
+  return useMemo(() => listOf(all, folder, unreadOnly), [all, folder, unreadOnly])
+}
+
+function useUnreadCount(): UnreadCount {
+  const all = useSyncExternalStore(subscribe, snapshot, snapshot)
+  return useMemo(
+    () => ({
+      count: all.filter((row) => row.message.folder === 'inbox' && !row.message.isRead).length,
+      capped: false,
+    }),
+    [all],
+  )
 }
 
 function useThread(threadId: string): ThreadState {
@@ -113,7 +126,28 @@ function move(action: FolderAction) {
   }
 }
 
+function markUnread(threadId: string): Promise<void> {
+  const target = rows.findLast(
+    (row) => row.threadId === threadId && row.message.direction === 'inbound',
+  )
+  if (target !== undefined) {
+    rows = rows.map((row) =>
+      row === target ? { ...row, message: { ...row.message, isRead: false } } : row,
+    )
+    emit()
+  }
+  return Promise.resolve()
+}
+
+async function bulk(action: BulkAction, threadIds: readonly string[], from: Folder): Promise<void> {
+  for (const threadId of threadIds) {
+    await (action === 'unread' ? markUnread(threadId) : move(action)(threadId, from))
+  }
+}
+
 const actions: MailActions = {
+  markThreadUnread: markUnread,
+  bulk,
   markThreadRead: (threadId) => {
     rows = rows.map((row) =>
       row.threadId === threadId ? { ...row, message: { ...row.message, isRead: true } } : row,
@@ -134,4 +168,10 @@ function useActions(): MailActions {
   return actions
 }
 
-export const sampleSource: MailSource = { isSample: true, useList, useThread, useActions }
+export const sampleSource: MailSource = {
+  isSample: true,
+  useList,
+  useUnreadCount,
+  useThread,
+  useActions,
+}

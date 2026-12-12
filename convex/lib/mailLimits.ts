@@ -14,6 +14,8 @@ export const MAIL_LIMITS = {
   messageTagChars: 64,
   errorCodeChars: 64,
   listPage: 50,
+  bulkThreads: 50,
+  unreadScan: 200,
   threadMessages: 200,
   webhookLogRetentionDays: 30,
   trashRetentionDays: 30,
