@@ -84,6 +84,18 @@ stop_convex() {
 }
 trap 'stop_convex; forget_env_local' EXIT
 
+READY_TRIES=90
+ready=""
+for _ in $(seq "$READY_TRIES"); do
+  if grep -q "Convex functions ready" "$LOG_DIR/convex.log" 2>/dev/null; then
+    ready="yes"
+    break
+  fi
+  kill -0 "$CONVEX_PID" 2>/dev/null || break
+  sleep 2
+done
+[ -n "$ready" ] || refuse "the Convex push did not finish. See $LOG_DIR/convex.log."
+
 seeded=""
 for _ in $(seq "$SEED_TRIES"); do
   if [ "$(convex run e2eSeed:seed 2>/dev/null | tail -n 1)" = "true" ]; then
