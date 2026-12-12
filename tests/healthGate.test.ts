@@ -66,14 +66,24 @@ const page: Route = { status: 200, headers: { 'Content-Security-Policy': CSP } }
 
 describe('health-gate.sh', () => {
   it('passes when /healthz reports the pushed commit and the smoke page answers 200', async () => {
-    const url = await serve({ '/healthz': health(SHA), '/': page })
+    const url = await serve({ '/healthz': health(SHA), '/sign-in': page })
     const { code, out } = await gate(url)
     expect(code, out).toBe(0)
     expect(out).toContain('Health gate passed.')
   })
 
+  it('passes when the root redirects to the sign-in page, which answers 200', async () => {
+    const url = await serve({
+      '/healthz': health(SHA),
+      '/': { status: 307, headers: { Location: '/sign-in' } },
+      '/sign-in': page,
+    })
+    const { code, out } = await gate(url)
+    expect(code, out).toBe(0)
+  })
+
   it('goes red and names a stale build when the old commit keeps serving', async () => {
-    const url = await serve({ '/healthz': health(OLD), '/': page })
+    const url = await serve({ '/healthz': health(OLD), '/sign-in': page })
     const { code, out } = await gate(url)
     expect(code).not.toBe(0)
     expect(out).toContain('Failure mode: stale')
@@ -81,14 +91,14 @@ describe('health-gate.sh', () => {
   })
 
   it('goes red at once when the host serves the wrong environment', async () => {
-    const url = await serve({ '/healthz': health(SHA, 'prod'), '/': page })
+    const url = await serve({ '/healthz': health(SHA, 'prod'), '/sign-in': page })
     const { code, out } = await gate(url, { TIMEOUT_SECONDS: '30' })
     expect(code).not.toBe(0)
     expect(out).toContain('Failure mode: wrong-env')
   })
 
   it('names the HTTP status when /healthz answers 404', async () => {
-    const url = await serve({ '/': page })
+    const url = await serve({ '/sign-in': page })
     const { code, out } = await gate(url)
     expect(code).not.toBe(0)
     expect(out).toContain('Failure mode: http-404')
@@ -101,8 +111,8 @@ describe('health-gate.sh', () => {
   })
 
   it('goes red and names the page when a smoke page is not 200', async () => {
-    const url = await serve({ '/healthz': health(SHA), '/': page, '/about': { status: 500 } })
-    const { code, out } = await gate(url, { SMOKE_PATHS: '/ /about' })
+    const url = await serve({ '/healthz': health(SHA), '/sign-in': page, '/about': { status: 500 } })
+    const { code, out } = await gate(url, { SMOKE_PATHS: '/sign-in /about' })
     expect(code).not.toBe(0)
     expect(out).toContain('/about answered 500')
   })
@@ -113,7 +123,7 @@ describe('health-gate.sh', () => {
       {},
     ]
     for (const headers of headerSets) {
-      const url = await serve({ '/healthz': health(SHA), '/': { status: 200, headers } })
+      const url = await serve({ '/healthz': health(SHA), '/sign-in': { status: 200, headers } })
       const { code, out } = await gate(url)
       expect(code).not.toBe(0)
       expect(out).toContain('CSP not enforced')
