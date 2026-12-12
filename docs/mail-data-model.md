@@ -121,6 +121,9 @@ flowchart LR
 | `sendLimits`  | `by_bucket`            | `bucket`              | Read one send limit counter.                   |
 | `attachments` | `by_message`           | `messageDocId`        | List the attachments of a message.             |
 | `attachments` | `by_resend_attachment` | `resendAttachmentId`  | Make the copy of an attachment safe to repeat. |
+| `attachments` | `by_storage`           | `storageId`           | Find a file that a row uses (orphan cleanup).  |
+| `messages`    | `by_body_text_file`    | `bodyTextFile`        | Find a file that a body uses (orphan cleanup). |
+| `messages`    | `by_body_html_file`    | `bodyHtmlFile`        | Find a file that a body uses (orphan cleanup). |
 | `webhookLog`  | `by_svix_id`           | `svixId`              | Replay guard.                                  |
 | `webhookLog`  | `by_received`          | `receivedAt`          | Delete old rows. Webhook rate limit.           |
 
@@ -128,33 +131,34 @@ flowchart LR
 
 All limits are in `convex/lib/mailLimits.ts`. The owner modules in `convex/writes/` enforce them. A write over a limit throws a `ConvexError` with a code and stores nothing.
 
-| Limit                       | Value               | Where it applies                                                                              |
-| --------------------------- | ------------------- | --------------------------------------------------------------------------------------------- |
-| Inline body                 | 500,000 bytes       | `bodyText` plus `bodyHtml`. A larger body goes to file storage (`planBodies`).                |
-| Subject                     | 998 characters      | `messages.subject`                                                                            |
-| Snippet                     | 200 characters      | `messages.snippet`                                                                            |
-| Display name                | 200 characters      | `messages.fromName`                                                                           |
-| Recipients                  | 50 for each field   | `to`, `cc`, `bcc`                                                                             |
-| References                  | 50                  | `messages.references` and the thread lookup                                                   |
-| Attachments                 | 20 for each message | `attachments` rows of one message                                                             |
-| Attachment size             | 20 MiB              | `attachments.size`                                                                            |
-| File name, type, content id | 255 characters      | `attachments`                                                                                 |
-| List page                   | 50 rows             | `mail.listFolder` (the server clamps the request)                                             |
-| Thread view                 | 200 messages        | `mail.getThread`                                                                              |
-| Webhook log retention       | 30 days             | `pruneOldWebhookLog` deletes at most 100 rows each run                                        |
-| Trash retention             | 30 days             | `mailCleanup:purgeTrash` runs each day at 07:00 UTC and deletes at most 100 messages each run |
-| Webhook body                | 256 KiB             | `POST /resend/webhook` answers 413                                                            |
-| Signature time window       | 5 minutes           | `svix-timestamp`, in each direction                                                           |
-| Webhook claims              | 120 each minute     | `claimWebhookEvent` answers `rate_limited`, the route answers 429                             |
-| Attachment copy runs        | 5                   | `copyAttachments`, after 1, 2, 4 and 8 minutes                                                |
-| Reconcile page              | 100 mails each day  | `reconcileReceived`                                                                           |
-| Outgoing files              | 20 MiB in total     | `compose.send` reads each size from file storage                                              |
-| Outgoing body               | 500,000 bytes       | `compose.send`                                                                                |
-| Sends each UTC day          | 100                 | `sendLimits` bucket `send:day`                                                                |
-| Sends each minute           | 10                  | `sendLimits` bucket `send:minute`                                                             |
-| Upload URLs each minute     | 30                  | `sendLimits` bucket `upload:minute`                                                           |
-| Send attempts               | 5                   | `delivery.deliver`, 30 s, 60 s, 120 s, 240 s apart                                            |
-| Send key                    | 8 to 64 characters  | `compose.send`                                                                                |
+| Limit                       | Value               | Where it applies                                                                                    |
+| --------------------------- | ------------------- | --------------------------------------------------------------------------------------------------- |
+| Inline body                 | 500,000 bytes       | `bodyText` plus `bodyHtml`. A larger body goes to file storage (`planBodies`).                      |
+| Subject                     | 998 characters      | `messages.subject`                                                                                  |
+| Snippet                     | 200 characters      | `messages.snippet`                                                                                  |
+| Display name                | 200 characters      | `messages.fromName`                                                                                 |
+| Recipients                  | 50 for each field   | `to`, `cc`, `bcc`                                                                                   |
+| References                  | 50                  | `messages.references` and the thread lookup                                                         |
+| Attachments                 | 20 for each message | `attachments` rows of one message                                                                   |
+| Attachment size             | 20 MiB              | `attachments.size`                                                                                  |
+| File name, type, content id | 255 characters      | `attachments`                                                                                       |
+| List page                   | 50 rows             | `mail.listFolder` (the server clamps the request)                                                   |
+| Thread view                 | 200 messages        | `mail.getThread`                                                                                    |
+| Webhook log retention       | 30 days             | `pruneOldWebhookLog` deletes at most 100 rows each run                                              |
+| Trash retention             | 30 days             | `mailCleanup:purgeTrash` runs each day at 07:00 UTC and deletes at most 100 messages each run       |
+| Orphan file cleanup         | 24 hours            | `mailCleanup:purgeOrphanUploads` runs each day at 07:30 UTC and scans at most 20 pages of 100 files |
+| Webhook body                | 256 KiB             | `POST /resend/webhook` answers 413                                                                  |
+| Signature time window       | 5 minutes           | `svix-timestamp`, in each direction                                                                 |
+| Webhook claims              | 120 each minute     | `claimWebhookEvent` answers `rate_limited`, the route answers 429                                   |
+| Attachment copy runs        | 5                   | `copyAttachments`, after 1, 2, 4 and 8 minutes                                                      |
+| Reconcile page              | 100 mails each day  | `reconcileReceived`                                                                                 |
+| Outgoing files              | 20 MiB in total     | `compose.send` reads each size from file storage                                                    |
+| Outgoing body               | 500,000 bytes       | `compose.send`                                                                                      |
+| Sends each UTC day          | 100                 | `sendLimits` bucket `send:day`                                                                      |
+| Sends each minute           | 10                  | `sendLimits` bucket `send:minute`                                                                   |
+| Upload URLs each minute     | 30                  | `sendLimits` bucket `upload:minute`                                                                 |
+| Send attempts               | 5                   | `delivery.deliver`, 30 s, 60 s, 120 s, 240 s apart                                                  |
+| Send key                    | 8 to 64 characters  | `compose.send`                                                                                      |
 
 ADR 0029 records the webhook flow and the Resend facts behind these limits.
 

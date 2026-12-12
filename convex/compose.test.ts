@@ -347,6 +347,16 @@ describe('attachments', () => {
     return t.run((ctx) => ctx.storage.store(new Blob([new Uint8Array(bytes).fill(65)], { type })))
   }
 
+  it('sends octet-stream when the stored type does not match the extension', async () => {
+    const t = owner()
+    const storageId = await upload(t, 5, 'text/html')
+    await t.mutation(api.compose.send, draft({ attachments: [{ storageId, fileName: 'a.png' }] }))
+    await drain(t)
+    expect(sentBody()['attachments']).toEqual([
+      { filename: 'a.png', content: 'QUFBQUE=', content_type: 'application/octet-stream' },
+    ])
+  })
+
   it('sends stored files as Base64 with the stored content type', async () => {
     const t = owner()
     const storageId = await upload(t, 5)

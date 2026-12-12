@@ -22,6 +22,7 @@ import {
   type ComposeProblem,
   type Parsed,
 } from './rules/compose'
+import { checkedContentType } from './rules/uploadType'
 import { consumeMinute, consumeSend, SEND_BUCKETS } from './rules/sendQuota'
 import { MAIL_LIMITS } from './lib/mailLimits'
 import { insertAttachment } from './writes/attachments'
@@ -108,10 +109,11 @@ async function checkFiles(
   for (const file of files) {
     const meta = await ctx.db.system.get(file.storageId)
     if (meta === null) fail('ATTACHMENT_MISSING')
+    const fileName = must(cleanFileName(file.fileName))
     checked.push({
       storageId: file.storageId,
-      fileName: must(cleanFileName(file.fileName)),
-      contentType: (meta.contentType ?? 'application/octet-stream').slice(
+      fileName,
+      contentType: checkedContentType(fileName, meta.contentType).slice(
         0,
         MAIL_LIMITS.contentTypeChars,
       ),

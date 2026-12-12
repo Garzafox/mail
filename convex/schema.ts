@@ -77,7 +77,9 @@ export default defineSchema({
     .index('by_folder_sort', ['folder', 'sortAt'])
     .index('by_folder_trashed', ['folder', 'trashedAt'])
     .index('by_resend_email_id', ['resendEmailId'])
-    .index('by_send_key', ['sendKey']),
+    .index('by_send_key', ['sendKey'])
+    .index('by_body_text_file', ['bodyTextFile'])
+    .index('by_body_html_file', ['bodyHtmlFile']),
 
   attachments: defineTable({
     messageDocId: v.id('messages'),
@@ -90,7 +92,8 @@ export default defineSchema({
     storageId: v.optional(v.id('_storage')),
   })
     .index('by_message', ['messageDocId'])
-    .index('by_resend_attachment', ['resendAttachmentId']),
+    .index('by_resend_attachment', ['resendAttachmentId'])
+    .index('by_storage', ['storageId']),
 
   webhookLog: defineTable({
     svixId: vSvixId,
