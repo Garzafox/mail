@@ -10,11 +10,13 @@ const HOLDERS = ['owner', 'offline'] as const
 const TABLE: Readonly<Record<string, readonly string[]>> = {
   'prod.enc.yaml': ['ci_prod'],
   'prod.ci.enc.yaml': ['ci_prod'],
+  'staging.ci.enc.yaml': ['ci_staging'],
 }
 
 const KEY_NAMES: Readonly<Record<string, readonly string[]>> = {
   'prod.enc.yaml': CONVEX_SECRET_NAMES,
   'prod.ci.enc.yaml': ['CONVEX_DEPLOY_KEY', 'DOKPLOY_API_KEY', 'DOKPLOY_APP_ID'],
+  'staging.ci.enc.yaml': ['CONVEX_DEPLOY_KEY', 'DOKPLOY_API_KEY', 'DOKPLOY_APP_ID'],
 }
 
 const AGE_PUBLIC_KEY = /^age1[02-9ac-hj-np-z]{58}$/

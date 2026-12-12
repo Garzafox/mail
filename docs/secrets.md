@@ -31,14 +31,15 @@ A mix of the two states fails the test.
 
 The two holders, `owner` and `offline`, open every file. If the owner machine is lost, the offline copy opens the files.
 
+The alias `ci_staging` is the `SOPS_AGE_KEY` secret of the GitHub Environment `staging`. It opens only `secrets/staging.ci.enc.yaml`, together with `owner` and `offline`. `ci_prod` does not open that file. The file holds the same three names as `secrets/prod.ci.enc.yaml`: the staging Convex deploy key, the same Dokploy key and the staging app ID.
+
 ## Files
 
-| File                       | Used by                                   | Recipients                    |
-| -------------------------- | ----------------------------------------- | ----------------------------- |
-| `secrets/prod.enc.yaml`    | Convex production environment (runtime)   | `owner`, `offline`, `ci_prod` |
-| `secrets/prod.ci.enc.yaml` | Deploy job in CI. Never the web container | `owner`, `offline`, `ci_prod` |
-
-The staging file `secrets/staging.ci.enc.yaml` does not exist yet. The owner adds it with the alias `ci_staging`. See "Owner setup" in `docs/runbooks/rollback.md`.
+| File                          | Used by                                   | Recipients                       |
+| ----------------------------- | ----------------------------------------- | -------------------------------- |
+| `secrets/prod.enc.yaml`       | Convex production environment (runtime)   | `owner`, `offline`, `ci_prod`    |
+| `secrets/prod.ci.enc.yaml`    | Deploy job in CI. Never the web container | `owner`, `offline`, `ci_prod`    |
+| `secrets/staging.ci.enc.yaml` | Staging deploy job in CI                  | `owner`, `offline`, `ci_staging` |
 
 The web container gets no secret. Its only variables are `APP_ENV` and `SOURCE_COMMIT`. ADR 0032 records this.
 

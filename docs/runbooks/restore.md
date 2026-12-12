@@ -66,13 +66,13 @@ Do the drill each quarter. Also do it after a change to the schema or to the bac
 
 The backup job skips, green, until these steps are done. The run shows a "Backup skipped" notice with the names that are absent.
 
-1. In Cloudflare, enable R2. Make a bucket named `mail-backup` with no public access.
+1. In Cloudflare, enable R2. Make a bucket named `gggfox-mail-backup` with no public access.
 2. Add a lifecycle rule to the bucket: delete objects with the prefix `convex/` after 35 days.
-3. Make an R2 API token with "Object Read & Write" for the bucket `mail-backup` only.
+3. Make an R2 API token with "Object Read & Write" for the bucket `gggfox-mail-backup` only.
 4. In GitHub, open Settings, Environments, `production`. Add the secret `BACKUP_S3_ACCESS_KEY_ID` (the access key ID of the token).
 5. Add the secret `BACKUP_S3_SECRET_ACCESS_KEY` (the secret access key of the token). Use the GitHub page or `gh secret set BACKUP_S3_SECRET_ACCESS_KEY --env production`. The command reads the value from the prompt.
 6. Add the variable `BACKUP_S3_ENDPOINT`: `https://<account id>.r2.cloudflarestorage.com`.
-7. Add the variable `BACKUP_S3_BUCKET`: `mail-backup`.
+7. Add the variable `BACKUP_S3_BUCKET`: `gggfox-mail-backup`.
 8. Put a real `CONVEX_DEPLOY_KEY` in `secrets/prod.ci.enc.yaml` (issue #13 needs it too).
 9. Open Actions, select "Backup off-site" and select "Run workflow". Check that the run is green.
 10. Do the drill once. Use "Drill checklist".

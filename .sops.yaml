@@ -2,6 +2,7 @@ keys:
   - &owner age10wwsmzm9zad32j78t0z2z9ecvhffn2ye0yttjgrdc7c75xgwfvuscwl84d
   - &offline age1xt73pmswk02h5tnuj2muwpt85y4n2g4pk0g8mu0jqkcx7ycdyqqshy9vst
   - &ci_prod age1h8k53k7yz24mmq2wjwplktjz5xrftugr2qcnxxt45s576fr59gesrhdpvp
+  - &ci_staging age1th43a30keqm099p555yrh67p5gd3wceve8456ryuv442zjz63ufqvhtgvf
 
 creation_rules:
   - path_regex: ^secrets/prod\.enc\.yaml$
@@ -14,3 +15,8 @@ creation_rules:
       - *owner
       - *offline
       - *ci_prod
+  - path_regex: ^secrets/staging\.ci\.enc\.yaml$
+    age:
+      - *owner
+      - *offline
+      - *ci_staging
