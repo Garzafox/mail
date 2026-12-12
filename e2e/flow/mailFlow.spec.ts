@@ -5,7 +5,7 @@ const SEED_BODY = 'This message comes from the local seed. It is not real mail.'
 const FAKE_SIGN_IN = 'Sign in with the local test account'
 const SEND_OFF = 'Sending is off for now. Your message is not sent.'
 
-test('the owner signs in, reads a seeded thread and cannot send while sending is off', async ({
+test('the owner signs in, reads a seeded thread, cannot send while sending is off and signs out', async ({
   page,
 }) => {
   await page.goto('/sign-in')
@@ -30,11 +30,11 @@ test('the owner signs in, reads a seeded thread and cannot send while sending is
   await page.getByRole('button', { name: 'Send' }).click()
   await expect(page.getByRole('alert')).toHaveText(SEND_OFF)
 
-  const signOut = page.getByRole('button', { name: 'Sign out' })
-  if ((await signOut.count()) > 0) {
-    await signOut.click()
-    await expect(page).toHaveURL(/\/sign-in$/)
-  }
+  await page.goto('/mail/inbox')
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL(/\/sign-in$/)
+  await page.goto('/mail/inbox')
+  await expect(page).toHaveURL(/\/sign-in$/)
 })
 
 test('a visitor without the session cookie still goes to the sign-in page', async ({ page }) => {
