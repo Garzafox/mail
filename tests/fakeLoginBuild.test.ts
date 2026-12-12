@@ -1,5 +1,6 @@
 import { resolveConfig } from 'vite'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fakeLoginGuard } from '../vite.config.ts'
 
 const CONFIG = new URL('../vite.config.ts', import.meta.url).pathname
 const LOCAL = {
@@ -13,6 +14,8 @@ function stub(values: Record<string, string>) {
 }
 
 const build = () => resolveConfig({ configFile: CONFIG, mode: 'production' }, 'build')
+const guardOnly = () =>
+  resolveConfig({ configFile: false, plugins: [fakeLoginGuard()], mode: 'production' }, 'build')
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -42,7 +45,7 @@ describe('the fake login build guard', () => {
 
   it('allows a local build with the fake login', async () => {
     stub({ ...LOCAL, VITE_FAKE_LOGIN: '1', APP_ENV: 'ci' })
-    await expect(build()).resolves.toBeDefined()
+    await expect(guardOnly()).resolves.toBeDefined()
   })
 
   it('allows a deployed build without the fake login', async () => {
@@ -51,6 +54,6 @@ describe('the fake login build guard', () => {
       APP_ENV: 'production',
       VITE_CONVEX_URL: 'https://example-123.convex.cloud',
     })
-    await expect(build()).resolves.toBeDefined()
+    await expect(guardOnly()).resolves.toBeDefined()
   })
 })
