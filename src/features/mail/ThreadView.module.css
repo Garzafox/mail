@@ -27,6 +27,9 @@
 }
 
 .action {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
   min-height: var(--target-min);
   padding: 0 var(--space-3);
   background: var(--color-surface);

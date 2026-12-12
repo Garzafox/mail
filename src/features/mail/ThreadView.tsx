@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { cssClass } from '../../global/cssClass.ts'
 import { AttachmentList } from './AttachmentList.tsx'
@@ -62,10 +63,34 @@ function MessageCard({
   )
 }
 
+function lastReceived(messages: readonly MessageView[]): MessageView | undefined {
+  return messages.findLast((message) => message.direction === 'inbound')
+}
+
+function ReplyLinks({ messages }: Readonly<{ messages: readonly MessageView[] }>) {
+  const id = lastReceived(messages)?.replyId
+  if (id === undefined) return null
+  return (
+    <>
+      <Link to="/compose" search={{ reply: id, mode: 'reply' }} className={c('action')}>
+        Reply
+      </Link>
+      <Link to="/compose" search={{ reply: id, mode: 'replyAll' }} className={c('action')}>
+        Reply all
+      </Link>
+    </>
+  )
+}
+
 function Toolbar({
   folder,
+  messages,
   onCommand,
-}: Readonly<{ folder: Folder; onCommand: (command: ThreadCommand) => void }>) {
+}: Readonly<{
+  folder: Folder
+  messages: readonly MessageView[]
+  onCommand: (command: ThreadCommand) => void
+}>) {
   const button = (command: ThreadCommand, label: string): ReactNode => (
     <button
       type="button"
@@ -79,6 +104,7 @@ function Toolbar({
   )
   return (
     <div className={c('toolbar')} role="group" aria-label="Actions for this conversation">
+      <ReplyLinks messages={messages} />
       {folder === 'inbox' ? button('archive', 'Archive') : null}
       {folder === 'archive' || folder === 'trash' ? button('restore', 'Move back') : null}
       {folder === 'trash' ? null : button('trash', 'Delete')}
@@ -119,7 +145,7 @@ export function ThreadView({ folder, state, zone, onDownload, onCommand }: Props
         <h2 id="thread-subject" className={c('subject')}>
           {state.subject}
         </h2>
-        <Toolbar folder={folder} onCommand={onCommand} />
+        <Toolbar folder={folder} messages={state.messages} onCommand={onCommand} />
       </header>
       {state.messages.map((message) => (
         <MessageCard key={message.key} message={message} zone={zone} onDownload={onDownload} />
