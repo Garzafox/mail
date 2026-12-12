@@ -58,7 +58,7 @@ describe('the folder routes', () => {
       within(nav)
         .getAllByRole('link')
         .map((l) => l.textContent),
-    ).toEqual(['Inbox', 'Sent', 'Archive', 'Trash'])
+    ).toEqual(['Inbox3 unread', 'Sent', 'Archive', 'Trash'])
     expect(within(nav).getByRole('link', { name: 'Sent' })).toHaveAttribute('aria-current', 'page')
     expect(await screen.findByText('To edsger@example.test')).toBeInTheDocument()
   })
@@ -156,6 +156,91 @@ describe('the conversation route', () => {
     await waitFor(() => {
       expect(click).toHaveBeenCalledTimes(1)
     })
+  })
+})
+
+describe('the list controls', () => {
+  const unreadSubjects = ['Lunch on Friday', 'Draft of the quarterly report', 'Your weekly digest']
+
+  it('shows the unread count in the inbox tab', async () => {
+    open('/sample/mail/inbox')
+    const nav = await screen.findByRole('navigation', { name: 'Folders' })
+    expect(within(nav).getByRole('link', { name: /^Inbox/ })).toHaveTextContent('3 unread')
+  })
+
+  it('shows only unread mail while the filter is on', async () => {
+    open('/sample/mail/inbox')
+    await screen.findByRole('listbox')
+    fireEvent.click(screen.getByRole('button', { name: 'Unread only' }))
+    expect(screen.getByRole('button', { name: 'Unread only' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(options()).toHaveLength(unreadSubjects.length)
+    fireEvent.click(screen.getByRole('button', { name: 'Unread only' }))
+    expect(options().length).toBeGreaterThan(unreadSubjects.length)
+  })
+
+  it('says so when the unread filter finds nothing', async () => {
+    open('/sample/mail/sent')
+    await screen.findByRole('listbox')
+    fireEvent.click(screen.getByRole('button', { name: 'Unread only' }))
+    expect(await screen.findByText('No unread mail in this folder.')).toBeInTheDocument()
+  })
+
+  it('archives the selected conversations and announces the count', async () => {
+    open('/sample/mail/inbox')
+    await screen.findByRole('listbox')
+    expect(screen.queryByRole('button', { name: 'Archive' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+    expect(screen.getByRole('button', { name: 'Archive' })).toBeDisabled()
+    fireEvent.click(screen.getByText('Lunch on Friday'))
+    fireEvent.click(screen.getByText('Draft of the quarterly report'))
+    expect(screen.getByText('2 selected')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Archive' }))
+    expect(await screen.findByText('2 conversations moved to the archive.')).toBeInTheDocument()
+    expect(screen.queryByText('Lunch on Friday')).toBeNull()
+    expect(screen.getByText('0 selected')).toBeInTheDocument()
+  })
+
+  it('moves the selected conversations to the trash', async () => {
+    open('/sample/mail/inbox')
+    await screen.findByRole('listbox')
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+    fireEvent.click(screen.getByText('Lunch on Friday'))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText(/1 conversations moved to the trash/)).toBeInTheDocument()
+  })
+
+  it('marks the selected conversations unread and updates the count', async () => {
+    open('/sample/mail/inbox')
+    await screen.findByRole('listbox')
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+    fireEvent.click(screen.getByText('Build is green'))
+    fireEvent.click(screen.getByRole('button', { name: 'Mark unread' }))
+    expect(await screen.findByText('1 conversations marked unread.')).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Folders' })
+    expect(within(nav).getByRole('link', { name: /^Inbox/ })).toHaveTextContent('4 unread')
+  })
+
+  it('marks an open conversation unread and returns to the list', async () => {
+    const router = open('/sample/mail/inbox/t3%40example.test')
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark unread' }))
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/sample/mail/inbox')
+    })
+    expect(await screen.findByText('Marked unread.')).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Folders' })
+    expect(within(nav).getByRole('link', { name: /^Inbox/ })).toHaveTextContent('4 unread')
+  })
+
+  it('leaves select mode and clears the selection', async () => {
+    open('/sample/mail/inbox')
+    await screen.findByRole('listbox')
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+    fireEvent.click(screen.getByText('Lunch on Friday'))
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+    expect(screen.queryByText(/selected/)).toBeNull()
   })
 })
 

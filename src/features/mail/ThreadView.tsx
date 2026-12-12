@@ -16,7 +16,7 @@ import {
 
 const c = (name: string) => cssClass(styles, name)
 
-export type ThreadCommand = 'archive' | 'trash' | 'restore'
+export type ThreadCommand = 'archive' | 'trash' | 'restore' | 'unread'
 
 type Props = Readonly<{
   folder: Folder
@@ -106,6 +106,7 @@ function Toolbar({
     <div className={c('toolbar')} role="group" aria-label="Actions for this conversation">
       <ReplyLinks messages={messages} />
       {folder === 'inbox' ? button('archive', 'Archive') : null}
+      {folder === 'trash' || folder === 'sent' ? null : button('unread', 'Mark unread')}
       {folder === 'archive' || folder === 'trash' ? button('restore', 'Move back') : null}
       {folder === 'trash' ? null : button('trash', 'Delete')}
     </div>

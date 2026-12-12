@@ -59,6 +59,12 @@ export async function markRead(ctx: MutationCtx, message: Doc<'messages'>): Prom
   return true
 }
 
+export async function markUnread(ctx: MutationCtx, message: Doc<'messages'>): Promise<boolean> {
+  if (!message.isRead) return false
+  await ctx.db.patch(message._id, { isRead: false })
+  return true
+}
+
 export async function purgeMessage(ctx: MutationCtx, message: Doc<'messages'>): Promise<void> {
   await deleteAttachmentsOf(ctx, message._id)
   if (message.bodyTextFile !== undefined) await ctx.storage.delete(message.bodyTextFile)

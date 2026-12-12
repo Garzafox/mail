@@ -49,6 +49,54 @@ test('the owner signs in, reads a seeded thread, cannot send while sending is of
   await expect(page).toHaveURL(/\/sign-in$/)
 })
 
+test('the owner marks a thread unread, filters, bulk archives and moves it back', async ({
+  page,
+}) => {
+  await page.goto('/sign-in')
+  await page.getByRole('button', { name: FAKE_SIGN_IN }).click()
+  await expect(page).toHaveURL(/\/mail\/inbox$/)
+  const inboxTab = page.getByRole('navigation', { name: 'Folders' }).getByRole('link', {
+    name: /^Inbox/,
+  })
+
+  const list = page.getByRole('listbox', { name: 'Inbox messages' })
+  await list.getByRole('option', { name: new RegExp(SEED_SUBJECT) }).click()
+  await expect(page.getByRole('heading', { level: 2, name: SEED_SUBJECT })).toBeVisible()
+  await page.getByRole('button', { name: 'Mark unread' }).click()
+  await expect(page.getByText('Marked unread.')).toBeVisible()
+  await expect(inboxTab).toContainText('1 unread')
+
+  await page.getByRole('button', { name: 'Unread only' }).click()
+  await expect(list.getByRole('option')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Select' }).click()
+  await list.getByRole('option', { name: new RegExp(SEED_SUBJECT) }).click()
+  await expect(page.getByText('1 selected')).toBeVisible()
+  await page.getByRole('button', { name: 'Archive' }).click()
+  await expect(page.getByText('1 conversations moved to the archive.')).toBeVisible()
+  await expect(page.getByText('No unread mail in this folder.')).toBeVisible()
+  await expect(inboxTab).not.toContainText('unread')
+
+  await page
+    .getByRole('navigation', { name: 'Folders' })
+    .getByRole('link', { name: 'Archive' })
+    .click()
+  await page
+    .getByRole('listbox', { name: 'Archive messages' })
+    .getByRole('option', { name: new RegExp(SEED_SUBJECT) })
+    .click()
+  await page.getByRole('button', { name: 'Move back' }).click()
+  await expect(page).toHaveURL(/\/mail\/archive$/)
+  await page
+    .getByRole('navigation', { name: 'Folders' })
+    .getByRole('link', { name: /^Inbox/ })
+    .click()
+  await expect(
+    page.getByRole('listbox', { name: 'Inbox messages' }).getByRole('option', {
+      name: new RegExp(SEED_SUBJECT),
+    }),
+  ).toBeVisible()
+})
+
 test('a visitor without the session cookie still goes to the sign-in page', async ({ page }) => {
   await page.goto('/mail/inbox')
   await expect(page).toHaveURL(/\/sign-in$/)
