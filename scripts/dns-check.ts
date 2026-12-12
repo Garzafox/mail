@@ -16,6 +16,7 @@ const configSchema = z
     domain: hostname,
     mailHost: hostname,
     dkimSelector: z.string().regex(/^[a-z0-9-]+$/),
+    spfHost: hostname.nullable(),
     spfInclude: hostname.nullable(),
     mxHost: hostname.nullable(),
     mailIp: z.string().regex(IPV4).nullable(),
@@ -72,16 +73,17 @@ async function checkMx(config: DnsConfig, resolver: Resolver): Promise<Check> {
 }
 
 async function checkSpf(config: DnsConfig, resolver: Resolver): Promise<Check> {
-  const spf = (await txtValues(resolver, config.domain)).filter((value) =>
+  const host = config.spfHost ?? config.domain
+  const spf = (await txtValues(resolver, host)).filter((value) =>
     value.toLowerCase().startsWith('v=spf1'),
   )
-  if (spf.length === 0) return fail('SPF', `no SPF record for ${config.domain}`)
+  if (spf.length === 0) return fail('SPF', `no SPF record for ${host}`)
   if (spf.length > 1) return fail('SPF', `${spf.length} SPF records, expected 1`)
   const include = config.spfInclude
   if (include !== null && !spf.join('').toLowerCase().includes(`include:${include}`)) {
     return fail('SPF', `the SPF record has no include:${include}`)
   }
-  return pass('SPF', 'one SPF record')
+  return pass('SPF', `one SPF record at ${host}`)
 }
 
 async function checkDkim(config: DnsConfig, resolver: Resolver): Promise<Check> {

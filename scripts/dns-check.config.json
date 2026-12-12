@@ -2,7 +2,8 @@
   "domain": "gggfox.com",
   "mailHost": "mail.gggfox.com",
   "dkimSelector": "resend",
+  "spfHost": "send.gggfox.com",
   "spfInclude": null,
-  "mxHost": null,
+  "mxHost": "receive.forge.rmta.net",
   "mailIp": "2.24.208.169"
 }
