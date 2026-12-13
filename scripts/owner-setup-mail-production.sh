@@ -416,8 +416,11 @@ if begin deployment "Production Convex deployment"; then
   resolve_deployment
   note "Write this name in docs/runbooks/production-release.md when you merge the next pull request."
   pause "Press Enter to go on."
-else
+elif known_deployment >/dev/null; then
   resolve_deployment >/dev/null
+else
+  warn "The production deployment name is not known yet."
+  resolve_deployment
 fi
 
 if begin names "Plain names for the production environment"; then
