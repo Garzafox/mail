@@ -6,6 +6,7 @@ import {
   compare,
   fileName,
   normalize,
+  notCompared,
   readFiles,
   readLive,
   serialize,
@@ -94,6 +95,25 @@ describe('compare', () => {
   it('reports a missing path on either side', () => {
     const lines = compare({ 'a.json': base() }, [live({ extra: true })])
     expect(lines).toEqual(['Ruleset "Require PR", extra: file has (missing), live has true.'])
+  })
+
+  it('does not compare bypass_actors when the token cannot read them', () => {
+    const file = { ...base(), bypass_actors: [] }
+    expect(compare({ 'a.json': file }, [live()])).toEqual([])
+    expect(notCompared([live()])).toEqual([
+      'Ruleset "Require PR", bypass_actors: not compared, because the token cannot read it.',
+    ])
+  })
+
+  it('reports a live bypass actor when the token can read them', () => {
+    const file = { ...base(), bypass_actors: [] }
+    const bypass = live({ bypass_actors: [{ actor_id: 5, actor_type: 'Integration' }] })
+    expect(compare({ 'a.json': file }, [bypass])).toEqual([
+      'Ruleset "Require PR", bypass_actors: file has [], live has (missing).',
+      'Ruleset "Require PR", bypass_actors[0].actor_id: file has (missing), live has 5.',
+      'Ruleset "Require PR", bypass_actors[0].actor_type: file has (missing), live has "Integration".',
+    ])
+    expect(notCompared([bypass])).toEqual([])
   })
 
   it('ignores the order of include lists', () => {

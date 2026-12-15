@@ -24,8 +24,6 @@ jobs:
 
       - name: Toolchain
         uses: ./.github/actions/toolchain
-        with:
-          install: 'false'
 
       - name: Make sure dig is installed
         run: command -v dig >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq dnsutils; }

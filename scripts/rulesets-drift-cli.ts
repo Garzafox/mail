@@ -1,7 +1,15 @@
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { compare, field, fileName, readFiles, readLive, serialize } from './rulesets-drift.ts'
+import {
+  compare,
+  field,
+  fileName,
+  notCompared,
+  readFiles,
+  readLive,
+  serialize,
+} from './rulesets-drift.ts'
 
 const dir = resolve(import.meta.dirname, '../.github/rulesets')
 
@@ -15,6 +23,7 @@ export function main(argv: string[]): number {
     console.log(`Wrote ${live.length} ruleset files to .github/rulesets/.`)
     return 0
   }
+  for (const note of notCompared(live)) console.log(note)
   const lines = compare(readFiles(dir), live)
   if (lines.length === 0) {
     console.log('The live rulesets match the files in .github/rulesets/.')

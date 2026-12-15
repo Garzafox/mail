@@ -76,6 +76,18 @@ function flatten(value: Json, path: string, out: Map<string, string>) {
   else out.set(path, JSON.stringify(value))
 }
 
+const UNREADABLE = ['bypass_actors']
+
+const hiddenKeys = (liveRuleset: Ruleset) => UNREADABLE.filter((key) => !(key in liveRuleset))
+
+export const notCompared = (live: Ruleset[]): string[] =>
+  live.flatMap((ruleset) =>
+    hiddenKeys(ruleset).map(
+      (key) =>
+        `Ruleset "${field(ruleset, 'name')}", ${key}: not compared, because the token cannot read it.`,
+    ),
+  )
+
 export function compare(files: Record<string, Ruleset>, live: Ruleset[]): string[] {
   const lines: string[] = []
   const liveByName = new Map(live.map((ruleset) => [field(ruleset, 'name'), normalize(ruleset)]))
@@ -94,7 +106,11 @@ export function compare(files: Record<string, Ruleset>, live: Ruleset[]): string
     }
     const a = new Map<string, string>()
     const b = new Map<string, string>()
-    flatten(fileByName.get(name) ?? {}, '', a)
+    const hidden = hiddenKeys(liveRuleset)
+    const fileRuleset = Object.entries(fileByName.get(name) ?? {}).filter(
+      ([key]) => !hidden.includes(key),
+    )
+    flatten(Object.fromEntries(fileRuleset), '', a)
     flatten(liveRuleset, '', b)
     for (const path of [...new Set([...a.keys(), ...b.keys()])].sort()) {
       if (a.get(path) !== b.get(path))
