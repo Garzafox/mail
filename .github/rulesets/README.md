@@ -42,7 +42,7 @@ The workflow `.github/workflows/rulesets-drift.yml` runs each Monday. It compare
 
 ### Owner step: the token
 
-The workflow token cannot read the bypass actors. The workflow uses the secret `RULESETS_READ_TOKEN` when it exists.
+The workflow token cannot read the bypass actors. The workflow uses the secret `RULESETS_READ_TOKEN` when it exists. Without it, the check does not compare `bypass_actors`. It prints the line "not compared, because the token cannot read it" for each ruleset.
 
 1. Open GitHub, Settings, Developer settings, Fine-grained tokens.
 2. Create a token for this repository only. Give it the permission `Administration: Read` and no other.
