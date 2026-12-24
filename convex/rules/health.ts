@@ -40,8 +40,7 @@ export function summarizeHealth(input: HealthInput): MailHealth {
   const received = input.webhooks.find(
     (row) => row.eventType === 'email.received' && row.status === 'processed',
   )
-  const sentToday =
-    input.day !== null && input.day.windowStart === utcDayStart(input.now) ? input.day.count : 0
+  const sentToday = input.day?.windowStart === utcDayStart(input.now) ? input.day.count : 0
   return {
     ingestOn: input.ingestOn,
     sendOn: input.sendOn,
