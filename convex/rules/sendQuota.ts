@@ -20,7 +20,7 @@ export function utcDayStart(now: number): number {
 
 export function consumeDay(row: RateWindow | null, now: number, max: number): QuotaDecision {
   const start = utcDayStart(now)
-  const count = row !== null && row.windowStart === start ? row.count : 0
+  const count = row?.windowStart === start ? row.count : 0
   if (count >= max) {
     return { allowed: false, retryAfter: Math.ceil((start + DAY_MS - now) / MS_PER_SECOND) }
   }
